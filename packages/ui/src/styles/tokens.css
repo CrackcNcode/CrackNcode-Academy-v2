@@ -1,0 +1,165 @@
+/*
+ * CrackNCode Academy Design Tokens
+ * 
+ * Brand Colors:
+ * - CrackNCode Red: #FF3036 (HSL: 358 100% 59%) -> Brand symbol, primary CTAs, active states, highlights
+ * - CrackNCode Blue: #0B4FB3 (HSL: 216 88% 37%) -> Tech accents, links, course badges, info
+ * - Charcoal: #242424 (HSL: 0 0% 14%) -> Primary text, strong UI headers
+ * - Orange Accent: #FF9655 (HSL: 23 100% 67%) -> Highlights, achievement details
+ */
+:root {
+  --background: 216 25% 98%;
+  --foreground: 0 0% 14%;
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 14%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 14%;
+  --muted: 216 20% 95%;
+  --muted-foreground: 218 12% 42%;
+  --subtle-foreground: 218 10% 54%;
+  --border: 216 18% 90%;
+  --input: 216 16% 84%;
+
+  /* Brand Accents */
+  --ring: 358 100% 59%;
+  --primary: 358 95% 53%;
+  --primary-foreground: 0 0% 100%;
+  --primary-soft: 355 100% 97%;
+  --primary-soft-foreground: 358 88% 40%;
+  --link: 216 88% 37%;
+  --brand: 358 100% 59%;
+  --brand-blue: 216 88% 37%;
+  --brand-blue-soft: 216 100% 96%;
+  --brand-orange: 23 100% 67%;
+  --brand-orange-soft: 23 100% 96%;
+
+  --ink: 0 0% 14%;
+  --ink-foreground: 0 0% 100%;
+  --ground-2: 216 24% 95%;
+  --success: 157 70% 32%;
+  --success-foreground: 0 0% 100%;
+  --success-soft: 152 55% 94%;
+  --success-soft-foreground: 157 75% 22%;
+  --warning: 23 100% 48%;
+  --warning-foreground: 0 0% 100%;
+  --warning-soft: 23 100% 95%;
+  --warning-soft-foreground: 23 90% 32%;
+  --danger: 358 85% 50%;
+  --danger-foreground: 0 0% 100%;
+  --danger-soft: 355 90% 96%;
+  --danger-soft-foreground: 358 80% 38%;
+  --star: 38 96% 50%;
+  --overlay: 0 0% 8%;
+
+  --radius: 12px;
+  --radius-card: 16px;
+  --shadow-card: 0 1px 3px hsl(0 0% 14% / 0.05), 0 10px 28px -12px hsl(0 0% 14% / 0.1), 0 0 0 1px hsl(0 0% 14% / 0.05);
+  --shadow-card-hover: 0 4px 12px hsl(0 0% 14% / 0.08), 0 20px 40px -16px hsl(0 0% 14% / 0.16), 0 0 0 1px hsl(358 100% 59% / 0.35);
+  --shadow-popover: 0 14px 36px -10px hsl(0 0% 14% / 0.2), 0 2px 6px hsl(0 0% 14% / 0.08);
+  --header-height: 68px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: 220 15% 8%;
+    --foreground: 210 20% 94%;
+    --card: 220 15% 12%;
+    --card-foreground: 210 20% 94%;
+    --popover: 220 14% 15%;
+    --popover-foreground: 210 20% 94%;
+    --muted: 220 12% 18%;
+    --muted-foreground: 215 14% 68%;
+    --subtle-foreground: 215 10% 56%;
+    --border: 220 12% 22%;
+    --input: 220 11% 30%;
+    --ring: 358 100% 64%;
+    --primary: 358 100% 60%;
+    --primary-foreground: 0 0% 100%;
+    --primary-soft: 358 40% 16%;
+    --primary-soft-foreground: 358 100% 82%;
+    --link: 216 88% 65%;
+    --brand: 358 100% 60%;
+    --brand-blue: 216 88% 65%;
+    --brand-blue-soft: 216 40% 18%;
+    --brand-orange: 23 100% 67%;
+    --brand-orange-soft: 23 40% 18%;
+    --ink: 210 20% 94%;
+    --ink-foreground: 220 15% 8%;
+    --ground-2: 220 14% 14%;
+    --success: 152 60% 45%;
+    --success-foreground: 220 15% 8%;
+    --success-soft: 152 35% 16%;
+    --success-soft-foreground: 150 65% 75%;
+    --warning: 28 90% 56%;
+    --warning-foreground: 220 15% 8%;
+    --warning-soft: 28 40% 16%;
+    --warning-soft-foreground: 28 90% 75%;
+    --danger: 358 80% 62%;
+    --danger-foreground: 220 15% 8%;
+    --danger-soft: 358 40% 16%;
+    --danger-soft-foreground: 358 90% 80%;
+    --star: 38 96% 56%;
+    --overlay: 220 20% 4%;
+    --shadow-card: 0 1px 3px hsl(0 0% 0% / 0.4), 0 0 0 1px hsl(210 20% 94% / 0.08);
+    --shadow-card-hover: 0 4px 12px hsl(0 0% 0% / 0.5), 0 20px 40px -16px hsl(0 0% 0% / 0.65), 0 0 0 1px hsl(358 100% 64% / 0.4);
+    --shadow-popover: 0 14px 36px -10px hsl(0 0% 0% / 0.7), 0 2px 6px hsl(0 0% 0% / 0.4);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --background: 220 15% 8%;
+  --foreground: 210 20% 94%;
+  --card: 220 15% 12%;
+  --card-foreground: 210 20% 94%;
+  --popover: 220 14% 15%;
+  --popover-foreground: 210 20% 94%;
+  --muted: 220 12% 18%;
+  --muted-foreground: 215 14% 68%;
+  --subtle-foreground: 215 10% 56%;
+  --border: 220 12% 22%;
+  --input: 220 11% 30%;
+  --ring: 358 100% 64%;
+  --primary: 358 100% 60%;
+  --primary-foreground: 0 0% 100%;
+  --primary-soft: 358 40% 16%;
+  --primary-soft-foreground: 358 100% 82%;
+  --link: 216 88% 65%;
+  --brand: 358 100% 60%;
+  --brand-blue: 216 88% 65%;
+  --brand-blue-soft: 216 40% 18%;
+  --brand-orange: 23 100% 67%;
+  --brand-orange-soft: 23 40% 18%;
+  --ink: 210 20% 94%;
+  --ink-foreground: 220 15% 8%;
+  --ground-2: 220 14% 14%;
+  --success: 152 60% 45%;
+  --success-foreground: 220 15% 8%;
+  --success-soft: 152 35% 16%;
+  --success-soft-foreground: 150 65% 75%;
+  --warning: 28 90% 56%;
+  --warning-foreground: 220 15% 8%;
+  --warning-soft: 28 40% 16%;
+  --warning-soft-foreground: 28 90% 75%;
+  --danger: 358 80% 62%;
+  --danger-foreground: 220 15% 8%;
+  --danger-soft: 358 40% 16%;
+  --danger-soft-foreground: 358 90% 80%;
+  --star: 38 96% 56%;
+  --overlay: 220 20% 4%;
+  --shadow-card: 0 1px 3px hsl(0 0% 0% / 0.4), 0 0 0 1px hsl(210 20% 94% / 0.08);
+  --shadow-card-hover: 0 4px 12px hsl(0 0% 0% / 0.5), 0 20px 40px -16px hsl(0 0% 0% / 0.65), 0 0 0 1px hsl(358 100% 64% / 0.4);
+  --shadow-popover: 0 14px 36px -10px hsl(0 0% 0% / 0.7), 0 2px 6px hsl(0 0% 0% / 0.4);
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
