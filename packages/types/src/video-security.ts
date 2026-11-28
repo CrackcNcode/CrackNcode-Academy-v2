@@ -2,6 +2,7 @@ import type { UserSummary } from "./index";
 import type { VideoProvider } from "./learning";
 
 export type WatermarkSize = "SM" | "MD" | "LG";
+export type WatermarkTimestampFormat = "UTC" | "LOCAL" | "DATE_TIME";
 export type SessionLimitPolicy = "REJECT_NEW" | "REVOKE_OLDEST";
 export type VideoAccessSeverity = "INFO" | "WARNING" | "HIGH";
 
@@ -15,6 +16,8 @@ export interface PlaybackWatermarkPolicy {
   studentIdLabel: string | null;
   maskedEmail: string | null;
   showTimestamp: boolean;
+  timestampFormat?: WatermarkTimestampFormat;
+  customText?: string | null;
   text: string | null;
 }
 
@@ -36,7 +39,10 @@ export interface VideoSecuritySettings {
     showLogo: boolean;
     showStudentId: boolean;
     showMaskedEmail: boolean;
+    showFullEmail?: boolean;
     showTimestamp: boolean;
+    timestampFormat?: WatermarkTimestampFormat;
+    customText?: string | null;
   };
   playback: {
     maxConcurrentSessions: number;

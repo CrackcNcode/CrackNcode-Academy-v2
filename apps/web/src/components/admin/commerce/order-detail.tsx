@@ -34,7 +34,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
   }
   if (!d) return <DetailSkeleton />;
 
-  const mover = canMoveMoney(session.role);
+  const mover = session.isSuperAdmin || session.canPerm("payments.manage") || session.canPerm("orders.manage") || canMoveMoney(session.role);
   const refundable = d.refundable.amountMinor > 0 && (d.status === "PAID" || d.status === "PARTIALLY_REFUNDED");
 
   return (

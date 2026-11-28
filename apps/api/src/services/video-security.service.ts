@@ -26,7 +26,10 @@ export const DEFAULT_VIDEO_SECURITY: VideoSecuritySettings = {
     showLogo: true,
     showStudentId: true,
     showMaskedEmail: true,
+    showFullEmail: false,
     showTimestamp: true,
+    timestampFormat: "UTC",
+    customText: null,
   },
   playback: {
     maxConcurrentSessions: 2,
@@ -116,8 +119,8 @@ export async function updateVideoSecurityAdmin(
   if (next.watermark.opacity < 0.08 || next.watermark.opacity > 0.85) {
     throw badRequest("Watermark opacity must be between 0.08 and 0.85", "VALIDATION_FAILED");
   }
-  if (next.watermark.intervalSeconds < 15 || next.watermark.intervalSeconds > 25) {
-    throw badRequest("Watermark position interval must be between 15 and 25 seconds", "VALIDATION_FAILED");
+  if (next.watermark.intervalSeconds < 5 || next.watermark.intervalSeconds > 30) {
+    throw badRequest("Watermark position interval must be between 5 and 30 seconds", "VALIDATION_FAILED");
   }
   if (next.playback.maxConcurrentSessions < 1 || next.playback.maxConcurrentSessions > 10) {
     throw badRequest("Max concurrent sessions must be between 1 and 10", "VALIDATION_FAILED");
@@ -139,7 +142,10 @@ export async function updateVideoSecurityAdmin(
       showLogo: next.watermark.showLogo,
       showStudentId: next.watermark.showStudentId,
       showMaskedEmail: next.watermark.showMaskedEmail,
+      showFullEmail: !!next.watermark.showFullEmail,
       showTimestamp: next.watermark.showTimestamp,
+      timestampFormat: next.watermark.timestampFormat ?? "UTC",
+      customText: next.watermark.customText ?? null,
     },
     playback: {
       maxConcurrentSessions: next.playback.maxConcurrentSessions,

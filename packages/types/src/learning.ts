@@ -1,6 +1,7 @@
 /** Catalog, curriculum, the classroom, assessments, certificates and community. Re-exported from index.ts. */
 import type { ContentStatus, Media, Money, UserSummary } from "./index";
 import type { PlaybackDrmConfig, PlaybackWatermarkPolicy } from "./video-security";
+import type { CertificateSizePreset, CertificateTemplateDesign } from "./certificate";
 
 // ─── Enums ──────────────────────────────────────────────────────────────────
 
@@ -466,6 +467,11 @@ export interface Certificate {
   pdfUrl: string | null;
   verifyUrl: string;
   academyName: string;
+  templateId?: string | null;
+  templateSnapshot?: CertificateTemplateDesign | null;
+  sizePreset?: CertificateSizePreset;
+  widthPt?: number;
+  heightPt?: number;
 }
 
 // ─── Community ──────────────────────────────────────────────────────────────

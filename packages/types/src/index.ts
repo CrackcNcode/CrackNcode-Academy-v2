@@ -201,5 +201,6 @@ export * from "./commerce";
 export * from "./admin";
 export * from "./rbac";
 export * from "./video-security";
+export * from "./certificate";
 
 import type { SubscriptionSummary } from "./commerce";

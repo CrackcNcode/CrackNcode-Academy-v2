@@ -316,10 +316,10 @@ export const YouTubeFrame = forwardRef<
         onTamperDetected={() => onSecurityEvent?.({ eventType: "WATERMARK_TAMPER_ATTEMPT", severity: "WARNING" })}
       />
 
-      {/* Top CrackNCode Brand Bar */}
+      {/* Top CrackNCode Brand Bar (solid top mask hides YouTube channel/title bar during transitions) */}
       <div
         className={cn(
-          "absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 bg-gradient-to-b from-black/80 via-black/40 to-transparent px-3 pb-6 pt-2.5 transition-opacity duration-200 sm:px-4",
+          "absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 bg-gradient-to-b from-black via-black/95 to-transparent px-3 pb-10 pt-3 transition-opacity duration-200 sm:px-4",
           showChrome ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       >
@@ -368,11 +368,23 @@ export const YouTubeFrame = forwardRef<
         </div>
       ) : null}
 
-      {!started ? (
-        <button type="button" onClick={togglePlay} aria-label="Play" className="absolute inset-0 z-20 flex items-center justify-center" data-testid="player-big-play">
-          <span className="flex size-16 items-center justify-center rounded-full bg-white/90 text-black shadow-lg transition-transform duration-200 hover:scale-105">
+      {!started || !playing ? (
+        <button
+          type="button"
+          onClick={togglePlay}
+          aria-label={started ? "Resume" : "Play"}
+          className={cn(
+            "absolute inset-0 z-[15] flex flex-col items-center justify-center gap-3 transition-colors",
+            !started ? "bg-[#090E16]/95" : "bg-[#090E16]/80 backdrop-blur-[2px]",
+          )}
+          data-testid="player-big-play"
+        >
+          <span className="flex size-16 items-center justify-center rounded-full bg-[#ED002B] text-white shadow-lg transition-transform duration-200 hover:scale-105">
             <Play className="ml-1 size-7 fill-current" />
           </span>
+          {title ? (
+            <span className="max-w-md truncate px-4 text-sm font-medium text-white/90">{title}</span>
+          ) : null}
         </button>
       ) : null}
 

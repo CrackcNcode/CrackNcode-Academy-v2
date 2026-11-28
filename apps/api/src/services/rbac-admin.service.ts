@@ -173,9 +173,8 @@ export async function updateRole(
       .where("id", "=", roleId)
       .execute();
 
-    if (input.status !== undefined && input.status !== role.status) {
-      await invalidateUsers(await rbacRepo.userIdsWithRole(roleId, trx), trx);
-    }
+    // Note: actorFromToken reloads roles & permissions live on every request,
+    // so status/permission/role updates take effect immediately without logging users out.
 
     await audit({
       actorId: actor.id,
@@ -317,7 +316,7 @@ export async function updateRolePermissions(
         })
         .execute();
 
-      await invalidateUsers(await rbacRepo.userIdsWithRole(roleId, trx), trx);
+      // actorFromToken reloads permissions live on every request; no session revocation needed.
 
       await audit({
         actorId: actor.id,
@@ -549,7 +548,7 @@ export async function setUserRoles(actor: Actor, userId: string, roleIds: string
     }
     await trx.updateTable("users").set({ role: nextPrimary, updated_at: new Date() }).where("id", "=", userId).execute();
 
-    await invalidateUsers([userId], trx);
+    // actorFromToken reloads user_roles live on every request; no session revocation needed.
 
     await audit({
       actorId: actor.id,
@@ -624,7 +623,7 @@ export async function updateUserStatus(
       .execute();
 
     if (nextStatus !== "ACTIVE") {
-      await invalidateUsers([userId], trx);
+      // actorFromToken reloads user_roles live on every request; no session revocation needed.
     }
 
     await audit({

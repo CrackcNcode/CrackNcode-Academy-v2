@@ -4,10 +4,11 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { Award, Bookmark, Download, GraduationCap } from "lucide-react";
+import { Award, Bookmark, Download, Eye, GraduationCap, Printer } from "lucide-react";
 import { isApiError } from "@open-lms/api-client";
 import type { Certificate, CourseCard as CourseCardDto, LearningEntry, LearningSummary, Page as PageDto } from "@open-lms/types";
-import { Button, EmptyState, Skeleton, toast } from "@open-lms/ui";
+import { Button, Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle, EmptyState, Skeleton, toast } from "@open-lms/ui";
+import { CertificateCanvas, createPresetDesign } from "@/components/certificates/certificate-canvas";
 import { learnHref } from "@/components/classroom/classroom-context";
 import { ErrorState, LoadMore } from "@/components/common/states";
 import { UnderlineTabs } from "@/components/common/underline-tabs";
@@ -265,6 +266,7 @@ function CertificatesTab() {
 
 function CertificateRow({ cert: c }: { cert: Certificate }) {
   const [busy, setBusy] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const download = async () => {
     setBusy(true);
     try {
@@ -289,9 +291,12 @@ function CertificateRow({ cert: c }: { cert: Certificate }) {
           {c.revoked ? " · Revoked" : ""}
         </p>
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="ghost" size="sm" onClick={() => setPreviewOpen(true)}>
+          <Eye className="mr-1 size-3.5" /> Preview
+        </Button>
         <Button asChild variant="ghost" size="sm">
-          <Link href={`/verify/${encodeURIComponent(c.serial)}`}>View</Link>
+          <Link href={`/verify/${encodeURIComponent(c.serial)}`}>Verify</Link>
         </Button>
         {!c.revoked ? (
           <Button variant="outline" size="sm" onClick={() => void download()} loading={busy} data-testid="certificate-download">
@@ -299,6 +304,41 @@ function CertificateRow({ cert: c }: { cert: Certificate }) {
           </Button>
         ) : null}
       </div>
+
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>{c.courseTitle} · {c.serial}</DialogTitle>
+          </DialogHeader>
+          <DialogBody className="flex justify-center overflow-auto bg-muted/30 p-4">
+            <CertificateCanvas
+              design={c.templateSnapshot ?? createPresetDesign("MODERN")}
+              widthPt={c.widthPt ?? 842}
+              heightPt={c.heightPt ?? 595}
+              scale={0.72}
+              data={{
+                studentName: c.learnerName,
+                courseName: c.courseTitle,
+                issueDate: dateFmt(c.issuedAt),
+                certificateId: c.serial,
+                instructorName: c.instructorNames.join(", ") || c.academyName,
+                academyName: c.academyName,
+                verifyUrl: c.verifyUrl,
+              }}
+            />
+          </DialogBody>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => window.print()}>
+              <Printer className="mr-1.5 size-4" /> Print
+            </Button>
+            {!c.revoked ? (
+              <Button onClick={() => void download()} loading={busy}>
+                <Download className="mr-1.5 size-4" /> Download PDF
+              </Button>
+            ) : null}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </li>
   );
 }

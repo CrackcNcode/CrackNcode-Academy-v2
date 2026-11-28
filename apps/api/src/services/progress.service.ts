@@ -19,6 +19,7 @@ import { db, type Executor } from "../db/kysely";
 import { certificateSerial } from "../domain/orders";
 import { coursePercent } from "../domain/progress";
 import { notify } from "./notification.service";
+import { resolveTemplateForCourse } from "./certificate-templates.service";
 
 export interface Rollup {
   completedItems: number;
@@ -85,7 +86,7 @@ export async function refreshRollup(userId: string, courseId: string, trx: Execu
  * Names are frozen at issue. Returns the new serial, or null when nothing was issued.
  */
 export async function issueCertificate(userId: string, courseId: string, enrollmentId: string, trx: Executor, fx: Effects): Promise<string | null> {
-  const course = await trx.selectFrom("courses").select(["title", "slug", "certificate_enabled"]).where("id", "=", courseId).executeTakeFirst();
+  const course = await trx.selectFrom("courses").select(["title", "slug", "certificate_enabled", "certificate_template_id"]).where("id", "=", courseId).executeTakeFirst();
   if (!course?.certificate_enabled) return null;
   const user = await trx.selectFrom("users").select(["display_name", "certificate_name"]).where("id", "=", userId).executeTakeFirstOrThrow();
   const instructors = await trx
@@ -96,6 +97,7 @@ export async function issueCertificate(userId: string, courseId: string, enrollm
     .where("s.listed", "=", true)
     .orderBy("s.position")
     .execute();
+  const tpl = await resolveTemplateForCourse(courseId, course.certificate_template_id, trx);
   const id = newId();
   const serial = certificateSerial(randomBytes(10));
   const inserted = await trx
@@ -109,6 +111,13 @@ export async function issueCertificate(userId: string, courseId: string, enrollm
       learner_name: user.certificate_name ?? user.display_name,
       course_title: course.title,
       instructor_names: instructors.map((i) => i.display_name),
+      template_id: tpl.id,
+      template_snapshot: JSON.stringify({
+        design: tpl.design,
+        sizePreset: tpl.sizePreset,
+        widthPt: tpl.widthPt,
+        heightPt: tpl.heightPt,
+      }),
     })
     .onConflict((oc) => oc.columns(["user_id", "course_id"]).doNothing())
     .returning("id")

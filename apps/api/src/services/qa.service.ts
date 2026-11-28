@@ -13,7 +13,8 @@
  *     status DELETED and closes open reports on the post. Writes need an ACTIVE account.
  */
 import type { QaReply, QaThread, QaThreadDetail } from "@open-lms/types";
-import { requireActive, requireActor, type Actor } from "../core/context";
+import { isSuperAdmin, requireActive, requireActor, type Actor } from "../core/context";
+import { hasPermission } from "../domain/admin-permissions";
 import { withTransaction } from "../core/effects";
 import { forbidden, notFound } from "../core/errors";
 import { newId } from "../core/ids";
@@ -27,7 +28,7 @@ import { requireCourseAccess, staffRoleOn, type CourseRef } from "./access.servi
 import { notify } from "./notification.service";
 
 async function isCourseStaff(actor: Actor, courseId: string): Promise<boolean> {
-  if (actor.role === "ADMIN" || actor.role === "SUPPORT") return true;
+  if (isSuperAdmin(actor) || actor.role === "ADMIN" || actor.role === "SUPPORT" || hasPermission(actor, "moderation.manage")) return true;
   return (await staffRoleOn(actor.id, courseId)) !== null;
 }
 

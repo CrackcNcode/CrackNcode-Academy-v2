@@ -1,41 +1,36 @@
 /*
  * CrackNCode Academy Design Tokens
- * 
- * Brand Colors:
- * - CrackNCode Red: #FF3036 (HSL: 358 100% 59%) -> Brand symbol, primary CTAs, active states, highlights
- * - CrackNCode Blue: #0B4FB3 (HSL: 216 88% 37%) -> Tech accents, links, course badges, info
- * - Charcoal: #242424 (HSL: 0 0% 14%) -> Primary text, strong UI headers
- * - Orange Accent: #FF9655 (HSL: 23 100% 67%) -> Highlights, achievement details
+ * Red (#ED002B / #B80022), White (#FFFFFF / #FFF5F5), Ink Black (#10131C / #090E16)
  */
 :root {
-  --background: 216 25% 98%;
-  --foreground: 0 0% 14%;
+  --background: 0 0% 100%;
+  --foreground: 225 27% 9%;
   --card: 0 0% 100%;
-  --card-foreground: 0 0% 14%;
+  --card-foreground: 225 27% 9%;
   --popover: 0 0% 100%;
-  --popover-foreground: 0 0% 14%;
-  --muted: 216 20% 95%;
-  --muted-foreground: 218 12% 42%;
-  --subtle-foreground: 218 10% 54%;
-  --border: 216 18% 90%;
-  --input: 216 16% 84%;
+  --popover-foreground: 225 27% 9%;
+  --muted: 350 100% 98%;
+  --muted-foreground: 225 6% 49%;
+  --subtle-foreground: 228 7% 68%;
+  --border: 225 27% 9% / 0.14;
+  --input: 225 27% 9% / 0.22;
 
   /* Brand Accents */
-  --ring: 358 100% 59%;
-  --primary: 358 95% 53%;
+  --ring: 349 100% 46%;
+  --primary: 349 100% 46%;
   --primary-foreground: 0 0% 100%;
-  --primary-soft: 355 100% 97%;
-  --primary-soft-foreground: 358 88% 40%;
-  --link: 216 88% 37%;
-  --brand: 358 100% 59%;
-  --brand-blue: 216 88% 37%;
-  --brand-blue-soft: 216 100% 96%;
-  --brand-orange: 23 100% 67%;
-  --brand-orange-soft: 23 100% 96%;
+  --primary-soft: 350 100% 98%;
+  --primary-soft-foreground: 349 100% 36%;
+  --link: 349 100% 36%;
+  --brand: 349 100% 46%;
+  --brand-blue: 225 27% 9%;
+  --brand-blue-soft: 350 100% 98%;
+  --brand-orange: 349 100% 46%;
+  --brand-orange-soft: 350 100% 96%;
 
-  --ink: 0 0% 14%;
+  --ink: 225 27% 9%;
   --ink-foreground: 0 0% 100%;
-  --ground-2: 216 24% 95%;
+  --ground-2: 350 100% 98%;
   --success: 157 70% 32%;
   --success-foreground: 0 0% 100%;
   --success-soft: 152 55% 94%;
@@ -62,31 +57,31 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --background: 220 15% 8%;
-    --foreground: 210 20% 94%;
-    --card: 220 15% 12%;
-    --card-foreground: 210 20% 94%;
-    --popover: 220 14% 15%;
-    --popover-foreground: 210 20% 94%;
-    --muted: 220 12% 18%;
-    --muted-foreground: 215 14% 68%;
-    --subtle-foreground: 215 10% 56%;
-    --border: 220 12% 22%;
-    --input: 220 11% 30%;
-    --ring: 358 100% 64%;
-    --primary: 358 100% 60%;
+    --background: 217 42% 6%;
+    --foreground: 350 100% 98%;
+    --card: 225 27% 9%;
+    --card-foreground: 350 100% 98%;
+    --popover: 225 22% 13%;
+    --popover-foreground: 350 100% 98%;
+    --muted: 225 18% 15%;
+    --muted-foreground: 228 7% 68%;
+    --subtle-foreground: 225 6% 52%;
+    --border: 350 100% 98% / 0.14;
+    --input: 350 100% 98% / 0.22;
+    --ring: 349 100% 50%;
+    --primary: 349 100% 46%;
     --primary-foreground: 0 0% 100%;
-    --primary-soft: 358 40% 16%;
-    --primary-soft-foreground: 358 100% 82%;
-    --link: 216 88% 65%;
-    --brand: 358 100% 60%;
-    --brand-blue: 216 88% 65%;
-    --brand-blue-soft: 216 40% 18%;
-    --brand-orange: 23 100% 67%;
-    --brand-orange-soft: 23 40% 18%;
-    --ink: 210 20% 94%;
-    --ink-foreground: 220 15% 8%;
-    --ground-2: 220 14% 14%;
+    --primary-soft: 349 60% 15%;
+    --primary-soft-foreground: 350 100% 88%;
+    --link: 349 100% 64%;
+    --brand: 349 100% 46%;
+    --brand-blue: 350 100% 98%;
+    --brand-blue-soft: 225 18% 16%;
+    --brand-orange: 349 100% 52%;
+    --brand-orange-soft: 349 45% 16%;
+    --ink: 350 100% 98%;
+    --ink-foreground: 217 42% 6%;
+    --ground-2: 225 19% 13%;
     --success: 152 60% 45%;
     --success-foreground: 220 15% 8%;
     --success-soft: 152 35% 16%;
@@ -109,31 +104,31 @@
 }
 
 :root[data-theme="dark"] {
-  --background: 220 15% 8%;
-  --foreground: 210 20% 94%;
-  --card: 220 15% 12%;
-  --card-foreground: 210 20% 94%;
-  --popover: 220 14% 15%;
-  --popover-foreground: 210 20% 94%;
-  --muted: 220 12% 18%;
-  --muted-foreground: 215 14% 68%;
-  --subtle-foreground: 215 10% 56%;
-  --border: 220 12% 22%;
-  --input: 220 11% 30%;
-  --ring: 358 100% 64%;
-  --primary: 358 100% 60%;
+  --background: 217 42% 6%;
+  --foreground: 350 100% 98%;
+  --card: 225 27% 9%;
+  --card-foreground: 350 100% 98%;
+  --popover: 225 22% 13%;
+  --popover-foreground: 350 100% 98%;
+  --muted: 225 18% 15%;
+  --muted-foreground: 228 7% 68%;
+  --subtle-foreground: 225 6% 52%;
+  --border: 350 100% 98% / 0.14;
+  --input: 350 100% 98% / 0.22;
+  --ring: 349 100% 50%;
+  --primary: 349 100% 46%;
   --primary-foreground: 0 0% 100%;
-  --primary-soft: 358 40% 16%;
-  --primary-soft-foreground: 358 100% 82%;
-  --link: 216 88% 65%;
-  --brand: 358 100% 60%;
-  --brand-blue: 216 88% 65%;
-  --brand-blue-soft: 216 40% 18%;
-  --brand-orange: 23 100% 67%;
-  --brand-orange-soft: 23 40% 18%;
-  --ink: 210 20% 94%;
-  --ink-foreground: 220 15% 8%;
-  --ground-2: 220 14% 14%;
+  --primary-soft: 349 60% 15%;
+  --primary-soft-foreground: 350 100% 88%;
+  --link: 349 100% 64%;
+  --brand: 349 100% 46%;
+  --brand-blue: 350 100% 98%;
+  --brand-blue-soft: 225 18% 16%;
+  --brand-orange: 349 100% 52%;
+  --brand-orange-soft: 349 45% 16%;
+  --ink: 350 100% 98%;
+  --ink-foreground: 217 42% 6%;
+  --ground-2: 225 19% 13%;
   --success: 152 60% 45%;
   --success-foreground: 220 15% 8%;
   --success-soft: 152 35% 16%;

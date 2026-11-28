@@ -37,6 +37,7 @@ const schema = z.object({
   accessMode: z.enum(["FREE", "PAID", "SUBSCRIPTION_ONLY"]),
   includedInSubscription: z.boolean(),
   certificateEnabled: z.boolean(),
+  certificateTemplateId: z.string().nullable(),
   allowDownloads: z.boolean(),
   featured: z.boolean(),
 });
@@ -56,6 +57,7 @@ const toForm = (c: AdminCourse): Form => ({
   accessMode: c.accessMode,
   includedInSubscription: c.includedInSubscription,
   certificateEnabled: c.certificateEnabled,
+  certificateTemplateId: c.certificateTemplateId ?? null,
   allowDownloads: c.allowDownloads,
   featured: c.featured,
 });
@@ -81,6 +83,7 @@ export function coursePatch(base: Form, next: Form, rights: Pick<CourseRights, "
     set("accessMode");
     set("includedInSubscription");
     set("certificateEnabled");
+    set("certificateTemplateId");
     set("allowDownloads");
   }
   if (rights.isAdmin) set("featured");
@@ -91,6 +94,11 @@ export function DetailsTab({ course, rights }: { course: AdminCourse; rights: Co
   const id = useId();
   const setCourse = useSetCourse(course.id);
   const meta = useAcademyMeta();
+  const templatesQ = useQuery({
+    queryKey: ["admin", "certificate-templates"],
+    queryFn: () => api().admin.certificateTemplates(),
+    enabled: rights.canManage,
+  });
   const canPolish = !!meta.data?.ai.polish;
   const base = useRef(toForm(course));
   const form = useForm<Form>({ resolver: zodResolver(schema), defaultValues: base.current, mode: "onBlur" });
@@ -252,6 +260,26 @@ export function DetailsTab({ course, rights }: { course: AdminCourse; rights: Co
             disabled={disabled || !rights.canManage || access === "SUBSCRIPTION_ONLY"}
           />
           <ToggleRow control={control} name="certificateEnabled" label="Certificate on completion" hint="Learners who finish get a verifiable certificate." disabled={disabled || !rights.canManage} />
+          {watch("certificateEnabled") ? (
+            <Field label="Default Certificate Template" htmlFor={`${id}-cert-tpl`} hint="Leave as Academy Default or pick a custom template.">
+              <Controller
+                control={control}
+                name="certificateTemplateId"
+                render={({ field }) => (
+                  <Select
+                    id={`${id}-cert-tpl`}
+                    value={field.value ?? "__default__"}
+                    disabled={disabled || !rights.canManage}
+                    onValueChange={(v) => field.onChange(v === "__default__" ? null : v)}
+                    options={[
+                      { value: "__default__", label: "Use Academy Default Template" },
+                      ...(templatesQ.data ?? []).map((t) => ({ value: t.id, label: t.name })),
+                    ]}
+                  />
+                )}
+              />
+            </Field>
+          ) : null}
           <ToggleRow control={control} name="allowDownloads" label="Offline downloads" hint="Learners can save videos in the mobile app (YouTube videos never download)." disabled={disabled || !rights.canManage} />
           {rights.isAdmin ? <ToggleRow control={control} name="featured" label="Featured" hint="Shown first on the home page and in the catalog." disabled={disabled} /> : null}
         </div>

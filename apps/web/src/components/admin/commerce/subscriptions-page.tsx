@@ -21,7 +21,7 @@ const CANCELABLE = new Set(["ACTIVE", "TRIALING", "PAST_DUE", "INCOMPLETE"]);
 export function AdminSubscriptions() {
   const url = useUrlState();
   const session = useAdminSession();
-  const mover = canMoveMoney(session.role);
+  const mover = session.isSuperAdmin || session.canPerm("payments.manage") || session.canPerm("orders.manage") || canMoveMoney(session.role);
   const status = (SUBSCRIPTION_TABS.some((t) => t.value === url.get("status")) ? url.get("status") : "all") as SubscriptionTab;
   const [cancel, setCancel] = useState<AdminSubscriptionRow | null>(null);
 

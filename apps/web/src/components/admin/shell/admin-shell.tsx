@@ -178,19 +178,21 @@ function SideNav({ groups, pathname, collapsed }: { groups: AdminNavGroup[]; pat
 function TopBar({ session, onMenu }: { session: AdminSession; onMenu: () => void }) {
   const name = useProductName();
   return (
-    <header className="sticky top-0 z-40 flex h-header shrink-0 items-center gap-3 border-b border-border/70 bg-background/85 px-4 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70 sm:px-6">
-      <IconButton label="Open menu" variant="ghost" size="md" className="md:hidden" onClick={onMenu} data-testid="admin-menu">
+    <header className="sticky top-0 z-40 flex h-header shrink-0 items-center gap-2 border-b border-border/70 bg-background/85 px-3 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70 sm:gap-3 sm:px-6">
+      <IconButton label="Open menu" variant="ghost" size="md" className="shrink-0 md:hidden" onClick={onMenu} data-testid="admin-menu">
         <Menu />
       </IconButton>
-      <div className="min-w-0 flex items-center gap-2" data-testid="admin-academy-name">
-        <span className="font-display text-[14.5px] font-bold text-foreground">{name}</span>
-        <span className="rounded-md bg-primary-soft px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-primary border border-primary/20">
+      <div className="flex min-w-0 items-center gap-2" data-testid="admin-academy-name">
+        <span className="truncate font-display text-[14.5px] font-bold text-foreground">{name}</span>
+        <span className="hidden shrink-0 rounded-md border border-primary/20 bg-primary-soft px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-primary sm:inline-block">
           {consoleTitle(session.role)}
         </span>
       </div>
-      <div className="flex flex-1 items-center justify-end gap-3">
-        <Link href="/" className="inline-flex items-center gap-1 text-[13.5px] font-semibold text-muted-foreground hover:text-primary transition-colors" data-testid="admin-view-site">
-          View public site <ArrowUpRight className="size-3.5" aria-hidden />
+      <div className="flex shrink-0 flex-1 items-center justify-end gap-2 sm:gap-3">
+        <Link href="/" className="inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold text-muted-foreground transition-colors hover:text-primary sm:text-[13.5px]" data-testid="admin-view-site">
+          <span className="hidden sm:inline">View public site</span>
+          <span className="sm:hidden">Site</span>
+          <ArrowUpRight className="size-3.5" aria-hidden />
         </Link>
         <ThemeToggle testId="admin-theme" />
         <AvatarMenu />

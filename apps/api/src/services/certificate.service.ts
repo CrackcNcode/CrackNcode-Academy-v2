@@ -1,23 +1,20 @@
 /**
- * Certificates: the public verify page, the owner's PDF download and the PDF render.
+ * Certificates: the public verify page, the owner's PDF download and dynamic PDF rendering.
  *
- * Issuing is not here: services/progress.service.ts issues a certificate in the same
- * transaction that completes the course and queues `certificates.render`. The render
- * job (jobs/learning.jobs.ts) draws a landscape A4 page with pdfkit's built-in
- * Helvetica fonts, stores it privately at certificates/<yyyy>/<serial>.pdf and sets
- * pdf_key. It is idempotent: a certificate that already has a PDF is left alone, and
- * the conditional UPDATE means two concurrent runs keep one key.
- *
- * Anyone may verify a serial (that is the point of a certificate). Only the owner gets
- * the download URL, and a revoked certificate says so instead.
+ * Issuing happens on course completion (progress.service.ts) or manually by Admin
+ * (admin-certificates.service.ts). Rendering reads the certificate's frozen template
+ * snapshot (or resolves the course/default template) and draws A4 Landscape, A4 Portrait,
+ * or Custom-sized PDFs via pdfkit.
  */
-import type { Certificate } from "@open-lms/types";
+import type { Certificate, CertificateElement, CertificateFontFamily, CertificateTemplateDesign } from "@open-lms/types";
 import PDFDocument from "pdfkit";
 import type { Actor } from "../core/context";
 import { conflict, notFound } from "../core/errors";
+import { db } from "../db/kysely";
 import { storage } from "../integrations/storage";
 import { pdfFileName, toCertificate, verifyUrl, type CertificateRow } from "../presenters/certificate.presenter";
 import { certificateRepo } from "../repositories/certificate.repository";
+import { resolveTemplateForCourse } from "./certificate-templates.service";
 import { academyName, getSettings } from "./settings.service";
 
 const SERIAL = /^[A-Z0-9]{2,10}(-[A-Z0-9]{1,10}){1,5}$/;
@@ -52,11 +49,49 @@ export function pdfKey(row: Pick<CertificateRow, "serial" | "issued_at">): strin
   return `certificates/${row.issued_at.getUTCFullYear()}/${row.serial}.pdf`;
 }
 
-/** Render and store one certificate's PDF (the certificates.render job). Idempotent. */
+async function loadImageBuffers(design: CertificateTemplateDesign): Promise<Map<string, Buffer>> {
+  const ids = new Set<string>();
+  if (design.backgroundImageUploadId) ids.add(design.backgroundImageUploadId);
+  for (const el of design.elements ?? []) {
+    if (el.kind === "image" && el.uploadId) ids.add(el.uploadId);
+  }
+  const map = new Map<string, Buffer>();
+  if (ids.size === 0) return map;
+  const rows = await db.selectFrom("media_uploads").select(["id", "storage_key"]).where("id", "in", [...ids]).execute();
+  await Promise.all(
+    rows.map(async (r) => {
+      try {
+        map.set(r.id, await storage().get(r.storage_key));
+      } catch {
+        // Ignore missing/unreadable asset so certificate rendering still completes.
+      }
+    }),
+  );
+  return map;
+}
+
+/** Render and store one certificate's PDF (the certificates.render job). Idempotent when pdf_key is already set. */
 export async function renderCertificate(certificateId: string): Promise<void> {
   const row = await certificateRepo.byId(certificateId);
   if (!row || row.pdf_key) return;
   const settings = await getSettings();
+
+  let snap = row.template_snapshot as { design?: CertificateTemplateDesign; widthPt?: number; heightPt?: number } | null;
+  if (!snap?.design) {
+    const tpl = await resolveTemplateForCourse(row.course_id, row.template_id);
+    snap = { design: tpl.design, widthPt: tpl.widthPt, heightPt: tpl.heightPt };
+    await db
+      .updateTable("certificates")
+      .set({
+        template_id: tpl.id,
+        template_snapshot: JSON.stringify({ design: tpl.design, sizePreset: tpl.sizePreset, widthPt: tpl.widthPt, heightPt: tpl.heightPt }),
+      })
+      .where("id", "=", row.id)
+      .execute();
+  }
+
+  const imageBuffers = snap.design ? await loadImageBuffers(snap.design) : undefined;
+
   const pdf = await renderPdf({
     academy: (await academyName()) || settings.academyName,
     learner: row.learner_name,
@@ -66,6 +101,9 @@ export async function renderCertificate(certificateId: string): Promise<void> {
     serial: row.serial,
     verifyUrl: verifyUrl(row.serial),
     signatory: settings.certificates,
+    template: snap.design && snap.widthPt && snap.heightPt
+      ? { widthPt: snap.widthPt, heightPt: snap.heightPt, design: snap.design, imageBuffers }
+      : undefined,
   });
   const key = pdfKey(row);
   await storage().put(key, pdf, "application/pdf");
@@ -81,17 +119,144 @@ export interface CertificatePdfInput {
   serial: string;
   verifyUrl: string;
   signatory: { signatoryName: string; signatoryTitle: string; footer: string };
+  template?: {
+    widthPt: number;
+    heightPt: number;
+    design: CertificateTemplateDesign;
+    imageBuffers?: Map<string, Buffer>;
+  };
 }
 
-/** A landscape A4 certificate, built-in fonts only. Exported for tests. */
+function pdfkitFont(family: CertificateFontFamily = "Helvetica", weight?: "normal" | "bold", style?: "normal" | "italic"): string {
+  const bold = weight === "bold";
+  const italic = style === "italic";
+  if (family === "Times-Roman") {
+    if (bold && italic) return "Times-BoldItalic";
+    if (bold) return "Times-Bold";
+    if (italic) return "Times-Italic";
+    return "Times-Roman";
+  }
+  if (family === "Courier") {
+    if (bold && italic) return "Courier-BoldOblique";
+    if (bold) return "Courier-Bold";
+    if (italic) return "Courier-Oblique";
+    return "Courier";
+  }
+  if (bold && italic) return "Helvetica-BoldOblique";
+  if (bold) return "Helvetica-Bold";
+  if (italic) return "Helvetica-Oblique";
+  return "Helvetica";
+}
+
+function replacePlaceholders(raw: string, input: CertificatePdfInput, issued: string): string {
+  return raw
+    .replace(/\{\{student_name\}\}/gi, input.learner)
+    .replace(/\{\{course_name\}\}/gi, input.course)
+    .replace(/\{\{issue_date\}\}/gi, issued)
+    .replace(/\{\{certificate_id\}\}/gi, input.serial)
+    .replace(/\{\{instructor_name\}\}/gi, input.instructors.length ? input.instructors.join(", ") : input.academy)
+    .replace(/\{\{academy_name\}\}/gi, input.academy)
+    .replace(/\{\{verify_url\}\}/gi, input.verifyUrl);
+}
+
+function drawTemplatePdf(doc: PDFKit.PDFDocument, input: CertificatePdfInput, issued: string) {
+  const tpl = input.template!;
+  const { widthPt: W, heightPt: H, design, imageBuffers } = tpl;
+
+  // Background color
+  doc.rect(0, 0, W, H).fill(design.backgroundColor || "#FFFFFF");
+
+  // Background image
+  if (design.backgroundImageUploadId && imageBuffers?.has(design.backgroundImageUploadId)) {
+    try {
+      doc.image(imageBuffers.get(design.backgroundImageUploadId)!, 0, 0, { width: W, height: H });
+    } catch {
+      // Unsupported image format fallback
+    }
+  }
+
+  // Border
+  if (design.borderEnabled) {
+    const bw = Math.max(1, Math.min(20, design.borderWidth || 3));
+    const bc = design.borderColor || "#10131C";
+    doc.save();
+    doc.lineWidth(bw).strokeColor(bc).rect(20, 20, W - 40, H - 40).stroke();
+    if (design.borderStyle === "double" || design.borderStyle === "ornate") {
+      doc.lineWidth(Math.max(0.75, bw / 3)).strokeColor(design.accentColor || bc).rect(30, 30, W - 60, H - 60).stroke();
+    }
+    if (design.borderStyle === "ornate") {
+      const c = 18;
+      doc.lineWidth(2).strokeColor(design.accentColor || bc);
+      for (const [cx, cy, dx, dy] of [[20, 20, 1, 1], [W - 20, 20, -1, 1], [20, H - 20, 1, -1], [W - 20, H - 20, -1, -1]] as const) {
+        doc.moveTo(cx, cy + dy * c).lineTo(cx, cy).lineTo(cx + dx * c, cy).stroke();
+      }
+    }
+    doc.restore();
+  }
+
+  // Elements
+  for (const el of (design.elements ?? []) as CertificateElement[]) {
+    if (el.kind === "image") {
+      const buf = el.uploadId ? imageBuffers?.get(el.uploadId) : undefined;
+      if (buf) {
+        try {
+          doc.save();
+          if (el.opacity !== undefined) doc.opacity(Math.max(0.05, Math.min(1, el.opacity)));
+          doc.image(buf, el.x, el.y, { fit: [el.width, el.height], align: "center", valign: "center" });
+          doc.restore();
+        } catch {
+          // Ignore unsupported image bytes
+        }
+      }
+      continue;
+    }
+
+    const content = replacePlaceholders(el.text ?? "", input, issued);
+    if (!content) continue;
+    doc.save();
+    if (el.opacity !== undefined) doc.opacity(Math.max(0.05, Math.min(1, el.opacity)));
+    doc
+      .font(pdfkitFont(el.fontFamily, el.fontWeight, el.fontStyle))
+      .fontSize(el.fontSize ?? 14)
+      .fillColor(el.color || "#10131C")
+      .text(content, el.x, el.y, {
+        width: Math.max(40, el.width),
+        align: el.align ?? "left",
+        lineBreak: true,
+      });
+    doc.restore();
+  }
+}
+
+/** Renders a certificate PDF (from dynamic template when present, or built-in landscape A4 fallback). */
 export function renderPdf(input: CertificatePdfInput): Promise<Buffer> {
-  const doc = new PDFDocument({ size: "A4", layout: "landscape", margin: 0, info: { Title: `Certificate ${input.serial}`, Author: input.academy, Subject: input.course } });
+  const doc = input.template
+    ? new PDFDocument({
+        size: [input.template.widthPt, input.template.heightPt],
+        margin: 0,
+        info: { Title: `Certificate ${input.serial}`, Author: input.academy, Subject: input.course },
+      })
+    : new PDFDocument({
+        size: "A4",
+        layout: "landscape",
+        margin: 0,
+        info: { Title: `Certificate ${input.serial}`, Author: input.academy, Subject: input.course },
+      });
+
   const chunks: Buffer[] = [];
   const done = new Promise<Buffer>((resolve, reject) => {
     doc.on("data", (c: Buffer) => chunks.push(c));
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
   });
+
+  const issued = input.issuedAt.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
+
+  if (input.template) {
+    drawTemplatePdf(doc, input, issued);
+    doc.end();
+    return done;
+  }
 
   const W = doc.page.width;
   const H = doc.page.height;
@@ -113,7 +278,6 @@ export function renderPdf(input: CertificatePdfInput): Promise<Buffer> {
   centered(input.course, 287, "Helvetica-Bold", 22);
   if (input.instructors.length) centered(`Taught by ${input.instructors.join(", ")}`, 335, "Helvetica-Oblique", 12, muted);
 
-  const issued = input.issuedAt.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
   const baseY = H - 150;
   doc.font("Helvetica").fontSize(11).fillColor(ink).text(`Issued ${issued}`, 80, baseY, { width: 260 });
   doc.font("Helvetica").fontSize(10).fillColor(muted).text(`Serial ${input.serial}`, 80, baseY + 18, { width: 260 });

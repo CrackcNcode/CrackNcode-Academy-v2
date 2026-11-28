@@ -1,22 +1,23 @@
-import localFont from "next/font/local";
+import { Anek_Bangla, Hind_Siliguri, JetBrains_Mono } from "next/font/google";
 
-// Self-hosted through next/font (no font CDN at build or run time).
-// Hanken Grotesk for text, Bricolage Grotesque for display headings.
-export const sans = localFont({
-  src: [
-    { path: "../../node_modules/@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2", weight: "100 900", style: "normal" },
-    { path: "../../node_modules/@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-ext-wght-normal.woff2", weight: "100 900", style: "normal" },
-    { path: "../../node_modules/@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-italic.woff2", weight: "100 900", style: "italic" },
-  ],
+// Hind Siliguri for Bangla + English UI copy, Anek Bangla for display headings, JetBrains Mono for code/meta.
+export const sans = Hind_Siliguri({
+  subsets: ["bengali", "latin"],
+  weight: ["300", "400", "500", "600", "700"],
   variable: "--font-sans",
   display: "swap",
 });
 
-export const display = localFont({
-  src: [
-    { path: "../../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2", weight: "200 800", style: "normal" },
-    { path: "../../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-ext-wght-normal.woff2", weight: "200 800", style: "normal" },
-  ],
+export const display = Anek_Bangla({
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-display",
+  display: "swap",
+});
+
+export const mono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-mono",
   display: "swap",
 });

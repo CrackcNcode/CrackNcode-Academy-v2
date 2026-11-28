@@ -29,8 +29,8 @@ export function CourseCard({ course, onToggleSave, className, priority }: { cour
   const label = accessLabel(course);
   const instructors = course.instructors.map((i) => i.displayName).join(", ");
   return (
-    <article className={cn("group relative flex flex-col overflow-hidden rounded-card bg-card shadow-card transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-card-hover", className)} data-testid="course-card" data-priority={priority ? "" : undefined}>
-      <Link href={courseHref(course.slug)} className="absolute inset-0 z-10 rounded-card focus-visible:ring-2 focus-visible:ring-ring" aria-label={course.title} />
+    <article className={cn("cn-card group relative flex flex-col overflow-hidden rounded-2xl bg-card", className)} data-testid="course-card" data-priority={priority ? "" : undefined}>
+      <Link href={courseHref(course.slug)} className="absolute inset-0 z-10 rounded-2xl focus-visible:ring-2 focus-visible:ring-ring" aria-label={course.title} />
       <CourseCover src={course.coverUrl} title={course.title} seed={course.slug} kicker={course.categories[0]?.name} />
       {onToggleSave && !course.viewer?.enrolled ? (
         <button
@@ -68,7 +68,7 @@ export function CourseCard({ course, onToggleSave, className, priority }: { cour
 /** A matching skeleton, so grids keep their shape while loading. */
 export function CourseCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-card bg-card shadow-card" aria-hidden>
+    <div className="overflow-hidden rounded-2xl border-[1.5px] border-ink/20 bg-card" aria-hidden>
       <div className="aspect-video w-full animate-shimmer bg-muted" />
       <div className="space-y-2 p-4">
         <div className="h-4 w-4/5 animate-shimmer rounded bg-muted" />

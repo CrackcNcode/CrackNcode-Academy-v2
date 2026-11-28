@@ -19,12 +19,15 @@ const updateSecurityBody = z
         enabled: z.boolean(),
         logoUploadId: id().nullable(),
         opacity: z.number().min(0.08).max(0.85),
-        intervalSeconds: z.number().int().min(15).max(25),
+        intervalSeconds: z.number().int().min(5).max(30),
         size: z.enum(["SM", "MD", "LG"]),
         showLogo: z.boolean(),
         showStudentId: z.boolean(),
         showMaskedEmail: z.boolean(),
+        showFullEmail: z.boolean(),
         showTimestamp: z.boolean(),
+        timestampFormat: z.enum(["UTC", "LOCAL", "DATE_TIME"]),
+        customText: z.string().trim().max(80).nullable(),
       })
       .partial()
       .strict(),

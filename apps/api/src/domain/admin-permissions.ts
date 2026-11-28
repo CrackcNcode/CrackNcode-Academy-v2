@@ -54,6 +54,7 @@ export const ALL_AREAS: readonly AdminArea[] = ADMIN_AREAS;
 export interface PermissionSubject {
   role: UserRole;
   isSuperAdmin?: boolean;
+  roles?: readonly unknown[];
   permissionKeys?: ReadonlySet<string> | readonly string[];
 }
 
@@ -62,10 +63,14 @@ function keySet(subject: PermissionSubject): ReadonlySet<string> | null {
   return subject.permissionKeys instanceof Set ? subject.permissionKeys : new Set(subject.permissionKeys);
 }
 
+function usesDynamicRbac(subject: PermissionSubject, keys: ReadonlySet<string> | null): boolean {
+  return (!!subject.roles && subject.roles.length > 0) || (!!keys && keys.size > 0);
+}
+
 export function hasPermission(subject: PermissionSubject, permissionKey: string): boolean {
   if (subject.role === "SUPER_ADMIN" || subject.isSuperAdmin) return true;
   const keys = keySet(subject);
-  if (keys && keys.size > 0) return keys.has(permissionKey);
+  if (usesDynamicRbac(subject, keys)) return !!keys && keys.has(permissionKey);
   // Fallback for plain Actor objects in unit tests or seed users without user_roles rows.
   if (subject.role === "ADMIN") {
     return !["roles.delete", "permissions.edit", "permissions.manage", "video.security.manage"].includes(permissionKey);
@@ -86,8 +91,8 @@ export function canOpenArea(role: UserRole, area: AdminArea): boolean {
 export function canOpenAreaForSubject(subject: PermissionSubject, area: AdminArea): boolean {
   if (subject.role === "SUPER_ADMIN" || subject.isSuperAdmin) return true;
   const keys = keySet(subject);
-  if (keys && keys.size > 0) {
-    return AREA_PERMISSION_KEYS[area].some((k) => keys.has(k));
+  if (usesDynamicRbac(subject, keys)) {
+    return !!keys && AREA_PERMISSION_KEYS[area].some((k) => keys.has(k));
   }
   return canOpenArea(subject.role, area);
 }

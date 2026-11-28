@@ -46,6 +46,10 @@ export const DELETION_GRACE_DAYS = 14;
 async function assertCanLeave(userId: string, role: string): Promise<void> {
   const live = await db.selectFrom("subscriptions").select("id").where("user_id", "=", userId).where("status", "in", ["INCOMPLETE", "TRIALING", "ACTIVE", "PAST_DUE"]).where("cancel_at_period_end", "=", false).executeTakeFirst();
   if (live) throw conflict("Cancel your subscription before deleting your account", "SUBSCRIPTION_ACTIVE");
+  if (role === "SUPER_ADMIN") {
+    const others = await db.selectFrom("users").select("id").where("role", "=", "SUPER_ADMIN").where("status", "=", "ACTIVE").where("id", "<>", userId).executeTakeFirst();
+    if (!others) throw conflict("You are the last Super Admin; promote someone else first", "LAST_SUPER_ADMIN");
+  }
   if (role === "ADMIN") {
     const others = await db.selectFrom("users").select("id").where("role", "=", "ADMIN").where("status", "=", "ACTIVE").where("id", "<>", userId).executeTakeFirst();
     if (!others) throw conflict("You are the last administrator; make someone else an admin first", "LAST_ADMIN");

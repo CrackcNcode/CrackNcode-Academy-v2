@@ -57,10 +57,20 @@ router.patch("/enrollments/:id", authenticate, learners.patchEnrollment);
 
 /** Issued certificates (`Page<AdminCertificateRow>`), newest first; `q` is a serial or the learner's name, username or email. Area certificates. */
 router.get("/certificates", authenticate, ctrl.listCertificates);
+router.post("/certificates", authenticate, ctrl.issueCertificate);
+router.patch("/certificates/:id", authenticate, ctrl.updateCertificate);
+router.post("/certificates/:id/reissue", authenticate, ctrl.reissueCertificate);
 /** Revoke `{ reason }`: the public verify page shows it revoked. `AdminCertificateRow`. 409 CERTIFICATE_REVOKED. Area certificates. */
 router.post("/certificates/:id/revoke", authenticate, ctrl.revokeCertificate);
 /** Restore a revoked certificate. `AdminCertificateRow`. 409 CERTIFICATE_NOT_REVOKED. Area certificates. */
 router.post("/certificates/:id/restore", authenticate, ctrl.restoreCertificate);
+
+/** Dynamic Certificate Templates (area certificates). */
+router.get("/certificate-templates", authenticate, ctrl.listCertificateTemplates);
+router.post("/certificate-templates", authenticate, ctrl.createCertificateTemplate);
+router.patch("/certificate-templates/:id", authenticate, ctrl.updateCertificateTemplate);
+router.post("/certificate-templates/:id/duplicate", authenticate, ctrl.duplicateCertificateTemplate);
+router.delete("/certificate-templates/:id", authenticate, ctrl.deleteCertificateTemplate);
 
 /** Staff accounts (`Page<StaffRow>`) with their course counts; `?role=&q=`. ADMIN only (area staff). */
 router.get("/staff", authenticate, staff.list);

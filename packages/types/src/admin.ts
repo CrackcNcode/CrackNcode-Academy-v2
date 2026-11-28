@@ -1,5 +1,6 @@
 /** The /admin control plane: authoring, operations, settings and the audit log. Re-exported from index.ts. */
 import type { Media, Money, UserRole, UserStatus, UserSummary } from "./index";
+import type { CertificateSizePreset, CertificateTemplateDesign } from "./certificate";
 import type { RoleBadge } from "./rbac";
 import type {
   AccessMode, CourseLevel, CourseStaffRole, CourseStatus, EnrollmentSource, ItemKind, LectureKind, QuestionKind,
@@ -74,6 +75,7 @@ export interface AdminCourse {
   accessMode: AccessMode;
   includedInSubscription: boolean;
   certificateEnabled: boolean;
+  certificateTemplateId?: string | null;
   /** Videos may be saved for offline viewing in the mobile app. */
   allowDownloads: boolean;
   featured: boolean;
@@ -375,12 +377,19 @@ export interface AdminCoupon {
 export interface AdminCertificateRow {
   id: string;
   serial: string;
+  courseId?: string;
   learner: UserSummary & { email: string };
   learnerName: string;
   courseTitle: string;
+  instructorNames?: string[];
   issuedAt: string;
   revokedAt: string | null;
   revokedReason: string | null;
+  templateId?: string | null;
+  templateSnapshot?: CertificateTemplateDesign | null;
+  sizePreset?: CertificateSizePreset;
+  widthPt?: number;
+  heightPt?: number;
 }
 
 export interface AdminReport {

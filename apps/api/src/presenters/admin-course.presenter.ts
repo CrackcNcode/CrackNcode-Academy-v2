@@ -4,7 +4,8 @@
  * covers and prices are batch-loaded once per response.
  */
 import type { AdminCourse, AdminCourseRow, AdminPrice, CourseStaffRole, UserSummary } from "@open-lms/types";
-import type { Actor } from "../core/context";
+import { isSuperAdmin, type Actor } from "../core/context";
+import { hasPermission } from "../domain/admin-permissions";
 import { db, type Executor } from "../db/kysely";
 import { publishChecklist, type ChecklistEntry } from "../domain/authoring-rules";
 import { adminCourseRepo, type CoursePriceRow, type CourseRow, type StaffRow } from "../repositories/admin-course.repository";
@@ -117,13 +118,14 @@ export async function toAdminCourse(c: Course, actor: Actor, exec: Executor = db
     accessMode: c.access_mode,
     includedInSubscription: c.included_in_subscription,
     certificateEnabled: c.certificate_enabled,
+    certificateTemplateId: c.certificate_template_id ?? null,
     allowDownloads: c.allow_downloads,
     featured: c.featured,
     categoryIds,
     prices: prices.map(toAdminPrice),
     staff: staffList(staff, users),
     myRole,
-    canManage: actor.role === "ADMIN" || myRole === "OWNER",
+    canManage: isSuperAdmin(actor) || actor.role === "ADMIN" || hasPermission(actor, "courses.manage") || myRole === "OWNER",
     publishedAt: c.published_at?.toISOString() ?? null,
     updatedAt: c.updated_at.toISOString(),
     sections,

@@ -113,12 +113,13 @@ export interface CoursePatch {
   accessMode?: "FREE" | "PAID" | "SUBSCRIPTION_ONLY";
   includedInSubscription?: boolean;
   certificateEnabled?: boolean;
+  certificateTemplateId?: string | null;
   allowDownloads?: boolean;
   featured?: boolean;
 }
 
 /** Fields only the owner (or an admin) may change; `featured` is catalog curation, admins only. */
-const SETTINGS_FIELDS = ["slug", "accessMode", "includedInSubscription", "certificateEnabled", "allowDownloads"] as const;
+const SETTINGS_FIELDS = ["slug", "accessMode", "includedInSubscription", "certificateEnabled", "certificateTemplateId", "allowDownloads"] as const;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -168,6 +169,7 @@ export async function updateCourse(actor: Actor, id: string, patch: CoursePatch,
       }
       put("accessMode", "access_mode", patch.accessMode, current.access_mode);
       put("includedInSubscription", "included_in_subscription", included, current.included_in_subscription);
+      put("certificateTemplateId", "certificate_template_id", patch.certificateTemplateId, current.certificate_template_id);
 
       if (patch.categoryIds !== undefined) {
         const wanted = [...new Set(patch.categoryIds)];
@@ -270,7 +272,7 @@ export async function setPrices(actor: Actor, id: string, prices: { currency: st
   });
 }
 
-const STAFF_ROLES = new Set(["INSTRUCTOR", "ADMIN", "SUPPORT"]);
+const STAFF_ROLES = new Set(["INSTRUCTOR", "ADMIN", "SUPER_ADMIN", "SUPPORT"]);
 
 export async function setStaff(actor: Actor, id: string, staff: { userId: string; role: CourseStaffRole; listed: boolean }[], meta: RequestMeta): Promise<AdminCourse> {
   await courseRights(actor, id, "manage");

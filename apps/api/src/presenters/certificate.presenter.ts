@@ -2,7 +2,7 @@
  * Certificate DTOs. Public fields only (names frozen at issue, course, dates, status);
  * the signed PDF URL is added for the owner alone, and never for a revoked certificate.
  */
-import type { Certificate } from "@open-lms/types";
+import type { Certificate, CertificateSizePreset, CertificateTemplateDesign } from "@open-lms/types";
 import { config } from "../core/config";
 import { storage } from "../integrations/storage";
 
@@ -17,6 +17,8 @@ export interface CertificateRow {
   pdf_key: string | null;
   issued_at: Date;
   revoked_at: Date | null;
+  template_id?: string | null;
+  template_snapshot?: unknown;
 }
 
 export function verifyUrl(serial: string): string {
@@ -29,6 +31,7 @@ export function pdfFileName(row: Pick<CertificateRow, "serial">): string {
 
 export async function toCertificate(row: CertificateRow, viewerId: string | null, academyName: string): Promise<Certificate> {
   const owner = !!viewerId && viewerId === row.user_id;
+  const snap = row.template_snapshot as { design?: CertificateTemplateDesign; sizePreset?: CertificateSizePreset; widthPt?: number; heightPt?: number } | null | undefined;
   return {
     serial: row.serial,
     learnerName: row.learner_name,
@@ -41,5 +44,10 @@ export async function toCertificate(row: CertificateRow, viewerId: string | null
     pdfUrl: owner && row.pdf_key && !row.revoked_at ? await storage().signedGetUrl(row.pdf_key, { downloadName: pdfFileName(row) }) : null,
     verifyUrl: verifyUrl(row.serial),
     academyName,
+    templateId: row.template_id ?? null,
+    templateSnapshot: snap?.design ?? null,
+    sizePreset: snap?.sizePreset,
+    widthPt: snap?.widthPt,
+    heightPt: snap?.heightPt,
   };
 }

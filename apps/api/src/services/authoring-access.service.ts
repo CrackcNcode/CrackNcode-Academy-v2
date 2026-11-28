@@ -14,9 +14,10 @@
  * the editor can say "ask the owner" instead of pretending the course is gone.
  */
 import type { CourseStaffRole } from "@open-lms/types";
-import { requireArea, type Actor } from "../core/context";
+import { isSuperAdmin, requireArea, type Actor } from "../core/context";
 import { forbidden } from "../core/errors";
 import { db, type Executor } from "../db/kysely";
+import { hasPermission } from "../domain/admin-permissions";
 import { requireCourseStaff, type CourseRef } from "./access.service";
 
 export type CourseNeed = "read" | "edit" | "manage";
@@ -26,8 +27,8 @@ const ANY_ROLE: readonly CourseStaffRole[] = ["OWNER", "EDITOR", "GRADER"];
 export async function courseRights(actor: Actor, courseId: string, need: CourseNeed, exec: Executor = db): Promise<{ course: CourseRef; role: CourseStaffRole | null }> {
   requireArea(actor, "courses");
   const found = await requireCourseStaff(actor, courseId, ANY_ROLE, { write: false }, exec);
-  if (need === "read" || actor.role === "ADMIN") return found;
-  if (need === "edit" && (found.role === "OWNER" || found.role === "EDITOR")) return found;
-  if (need === "manage" && found.role === "OWNER") return found;
+  if (need === "read" || isSuperAdmin(actor) || actor.role === "ADMIN" || hasPermission(actor, "courses.manage")) return found;
+  if (need === "edit" && (found.role === "OWNER" || found.role === "EDITOR" || hasPermission(actor, "courses.edit") || hasPermission(actor, "courses.publish"))) return found;
+  if (need === "manage" && (found.role === "OWNER" || hasPermission(actor, "courses.publish"))) return found;
   throw forbidden(need === "manage" ? "Only the course owner can do that" : "You can view this course but not edit it", "COURSE_ROLE_REQUIRED");
 }

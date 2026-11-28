@@ -1,7 +1,7 @@
 /** Certificates: public lookups by serial, the owner's list, and the PDF key the render job sets. */
 import { db, type Executor } from "../db/kysely";
 
-const COLUMNS = ["k.id", "k.serial", "k.user_id", "k.course_id", "k.learner_name", "k.course_title", "k.instructor_names", "k.pdf_key", "k.issued_at", "k.revoked_at", "c.slug as course_slug"] as const;
+const COLUMNS = ["k.id", "k.serial", "k.user_id", "k.course_id", "k.learner_name", "k.course_title", "k.instructor_names", "k.pdf_key", "k.issued_at", "k.revoked_at", "k.template_id", "k.template_snapshot", "c.slug as course_slug"] as const;
 
 export class CertificateRepository {
   bySerial(serial: string, exec: Executor = db) {

@@ -5,6 +5,7 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@ta
 import { isApiError } from "@open-lms/api-client";
 import { Toaster, TooltipProvider, toast } from "@open-lms/ui";
 import { AuthProvider } from "./auth";
+import { LocaleProvider } from "./i18n";
 import { errorMessage, isQuietError } from "./errors";
 import { applyTheme, useTheme } from "./stores/theme";
 
@@ -62,7 +63,9 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <TooltipProvider delayDuration={400}>
-        <AuthProvider>{children}</AuthProvider>
+        <LocaleProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </LocaleProvider>
         <ThemeHydrator />
         <Toaster />
       </TooltipProvider>

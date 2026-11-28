@@ -9,11 +9,11 @@
  * the web app can show "Enroll", "Your access expired" or "Included in Pro".
  */
 import type { CourseStaffRole } from "@open-lms/types";
-import { type Actor } from "../core/context";
+import { isSuperAdmin, type Actor } from "../core/context";
 import { forbidden, notFound } from "../core/errors";
 import { newId } from "../core/ids";
 import { db, type Executor } from "../db/kysely";
-import { seesAllCourses } from "../domain/admin-permissions";
+import { hasPermission, seesAllCourses } from "../domain/admin-permissions";
 import { decideAccess, subscriptionGrantsAccess, type AccessDecision, type AccessFacts } from "../domain/entitlements";
 import { getSettings } from "./settings.service";
 
@@ -171,17 +171,19 @@ export async function requireItemAccess(viewer: Actor | null, itemId: string, ex
 export async function requireCourseStaff(actor: Actor, courseId: string, roles: readonly CourseStaffRole[], opts: { write: boolean } = { write: true }, exec: Executor = db): Promise<{ course: CourseRef; role: CourseStaffRole | null }> {
   const course = await findCourse({ id: courseId }, exec);
   if (!course) throw notFound("Course not found");
-  if (actor.role === "ADMIN") return { course, role: await staffRoleOn(actor.id, courseId, exec) };
+  if (isSuperAdmin(actor) || actor.role === "ADMIN" || hasPermission(actor, "courses.manage")) {
+    return { course, role: await staffRoleOn(actor.id, courseId, exec) };
+  }
   const role = await staffRoleOn(actor.id, courseId, exec);
   if (role && roles.includes(role)) return { course, role };
-  if (!opts.write && seesAllCourses(actor.role)) return { course, role };
+  if (!opts.write && seesAllCourses(actor.role, actor)) return { course, role };
   // Instructors cannot even confirm someone else's course exists.
   throw notFound("Course not found");
 }
 
 /** Course ids an operator may manage (null = every course). */
 export async function manageableCourseIds(actor: Actor, exec: Executor = db): Promise<string[] | null> {
-  if (seesAllCourses(actor.role)) return null;
+  if (seesAllCourses(actor.role, actor)) return null;
   const rows = await exec.selectFrom("course_staff").select("course_id").where("user_id", "=", actor.id).execute();
   return rows.map((r) => r.course_id);
 }

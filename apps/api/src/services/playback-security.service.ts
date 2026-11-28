@@ -83,8 +83,13 @@ export function buildWatermarkPolicy(
   const studentIdLabel = settings.showStudentId
     ? (identity.userId ? studentWatermarkCode(identity.userId) : "PREVIEW")
     : null;
-  const maskedEmail = settings.showMaskedEmail ? maskEmail(identity.email) : null;
-  const parts = [identity.evsWatermark?.trim() || null, studentIdLabel, maskedEmail].filter((x): x is string => !!x);
+  const emailLabel = settings.showFullEmail
+    ? (identity.email ?? null)
+    : settings.showMaskedEmail
+      ? maskEmail(identity.email)
+      : null;
+  const customText = settings.customText?.trim() || null;
+  const parts = [identity.evsWatermark?.trim() || null, studentIdLabel, emailLabel, customText].filter((x): x is string => !!x);
   return {
     enabled: true,
     logoUrl: settings.showLogo ? (settings.logoUrl ?? null) : null,
@@ -93,8 +98,10 @@ export function buildWatermarkPolicy(
     size: settings.size,
     showLogo: settings.showLogo,
     studentIdLabel,
-    maskedEmail,
+    maskedEmail: emailLabel,
     showTimestamp: settings.showTimestamp,
+    timestampFormat: settings.timestampFormat ?? "UTC",
+    customText,
     text: parts.length ? parts.join(" · ") : "CrackNCode Academy",
   };
 }

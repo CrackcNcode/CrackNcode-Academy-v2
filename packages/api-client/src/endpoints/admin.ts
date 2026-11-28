@@ -1,10 +1,10 @@
 /** Admin operations endpoints (admin.routes.ts). See docs/api/rest-contract.md "Admin: operations". */
 import type {
   AdminCertificateRow, AdminDownloadRow, AdminEnrollment, AdminLearnerDetail, AdminSession, AdminStats, AdminUserRow, AuditEntry,
-  DepartmentDto, EmployeeDto, EmploymentStatus, IntegrationStatus, LmsSettings, ManagedUserRow, Page, PermissionDto,
-  PermissionHistoryDto, RoleDashboardDto, RoleDto, RoleStatus, StaffRow, TaskAttachment, TaskCommentDto, TaskDto,
-  TaskPriority, TaskStatus, UserRole, UserStatus, VideoAccessLogDto, VideoAccessSeverity, VideoPlaybackSessionDto,
-  VideoSecuritySettings,
+  CertificateTemplateDto, CreateCertificateTemplateInput, DepartmentDto, EmployeeDto, EmploymentStatus, IntegrationStatus,
+  LmsSettings, ManagedUserRow, Page, PermissionDto, PermissionHistoryDto, RoleDashboardDto, RoleDto, RoleStatus, StaffRow,
+  TaskAttachment, TaskCommentDto, TaskDto, TaskPriority, TaskStatus, UpdateCertificateTemplateInput, UserRole, UserStatus,
+  VideoAccessLogDto, VideoAccessSeverity, VideoPlaybackSessionDto, VideoSecuritySettings,
 } from "@open-lms/types";
 import { enc, type Helpers, type PageQuery } from "./helpers";
 
@@ -76,8 +76,20 @@ export function adminEndpoints(h: Helpers) {
       erase: (userId: string, reason: string) => post(`${learner(userId)}/erase`, { reason }),
 
       certificates: (q?: PageQuery & { q?: string }) => get<Page<AdminCertificateRow>>("/admin/certificates", pq(q)),
+      issueCertificate: (body: { userId: string; courseId: string; learnerName?: string; courseTitle?: string; instructorNames?: string[]; templateId?: string | null }) =>
+        post<AdminCertificateRow>("/admin/certificates", body),
+      updateCertificate: (id: string, body: { learnerName?: string; courseTitle?: string; instructorNames?: string[]; issuedAt?: string; templateId?: string | null }) =>
+        patch<AdminCertificateRow>(`/admin/certificates/${enc(id)}`, body),
+      reissueCertificate: (id: string, templateId?: string | null) =>
+        post<AdminCertificateRow>(`/admin/certificates/${enc(id)}/reissue`, templateId !== undefined ? { templateId } : {}),
       revokeCertificate: (id: string, reason: string) => post<AdminCertificateRow>(`/admin/certificates/${enc(id)}/revoke`, { reason }),
       restoreCertificate: (id: string) => post<AdminCertificateRow>(`/admin/certificates/${enc(id)}/restore`),
+
+      certificateTemplates: () => get<CertificateTemplateDto[]>("/admin/certificate-templates"),
+      createCertificateTemplate: (body: CreateCertificateTemplateInput) => post<CertificateTemplateDto>("/admin/certificate-templates", body),
+      updateCertificateTemplate: (id: string, body: UpdateCertificateTemplateInput) => patch<CertificateTemplateDto>(`/admin/certificate-templates/${enc(id)}`, body),
+      duplicateCertificateTemplate: (id: string) => post<CertificateTemplateDto>(`/admin/certificate-templates/${enc(id)}/duplicate`),
+      deleteCertificateTemplate: (id: string) => del(`/admin/certificate-templates/${enc(id)}`),
 
       staff: (q?: AdminStaffQuery) => get<Page<StaffRow>>("/admin/staff", pq(q)),
       /** 409 LAST_ADMIN, USER_INACTIVE; 403 CANNOT_CHANGE_OWN_ROLE. */

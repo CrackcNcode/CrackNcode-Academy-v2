@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
-import { display, sans } from "./fonts";
+import { display, mono, sans } from "./fonts";
 import { Providers } from "@/lib/providers";
 import { serverEnv } from "@/lib/runtime-env";
 import { THEME_BOOT } from "@/lib/stores/theme";
@@ -44,7 +44,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="en" suppressHydrationWarning className={`${sans.variable} ${display.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${sans.variable} ${display.variable} ${mono.variable}`}>
       <head>
         {/* Applies the saved theme before first paint (no flash). */}
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />

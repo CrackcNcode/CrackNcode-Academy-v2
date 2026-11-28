@@ -11,10 +11,12 @@
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
+    overflow-x: clip;
   }
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "cv11", "ss01";
+    overflow-x: clip;
   }
   :focus-visible {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
@@ -187,4 +189,46 @@
 
 .animate-orbit {
   animation: orbit calc(var(--duration) * 1s) linear infinite;
+}
+
+/* CrackNCode Academy Editorial Utilities */
+.hairline-grid {
+  background-image: linear-gradient(to right, hsl(var(--border)) 1px, transparent 1px),
+    linear-gradient(to bottom, hsl(var(--border)) 1px, transparent 1px);
+  background-size: 42px 42px;
+}
+
+.dot-grid {
+  background-image: radial-gradient(hsl(var(--border)) 1.2px, transparent 1.2px);
+  background-size: 20px 20px;
+}
+
+@keyframes cn-ticker {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: cn-ticker 36s linear infinite;
+}
+
+.ticker-track:hover {
+  animation-play-state: paused;
+}
+
+.cn-card {
+  border: 1.5px solid hsl(var(--ink));
+  box-shadow: 0 0 0 0 hsl(var(--ink));
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.cn-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0 0 hsl(var(--ink));
 }

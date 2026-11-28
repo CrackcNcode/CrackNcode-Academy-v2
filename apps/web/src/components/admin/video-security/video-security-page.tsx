@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, Film, ImageUp, Lock, ShieldAlert, ShieldCheck, Trash2, Users } from "lucide-react";
-import { validateUpload } from "@open-lms/api-client";
+import { isApiError, validateUpload } from "@open-lms/api-client";
 import {
   Button, Checkbox, EmptyState, Field, Input, Select, Skeleton, Switch, toast,
 } from "@open-lms/ui";
 import {
   VIDEO_PROVIDERS, type SessionLimitPolicy, type VideoAccessSeverity, type VideoProvider,
-  type VideoSecuritySettings, type WatermarkSize,
+  type VideoSecuritySettings, type WatermarkSize, type WatermarkTimestampFormat,
 } from "@open-lms/types";
 import { api } from "@/lib/api";
 import { shortDate } from "@/lib/admin-ops";
@@ -85,7 +85,10 @@ function VideoSecurityInner() {
           showLogo: form.watermark.showLogo,
           showStudentId: form.watermark.showStudentId,
           showMaskedEmail: form.watermark.showMaskedEmail,
+          showFullEmail: !!form.watermark.showFullEmail,
           showTimestamp: form.watermark.showTimestamp,
+          timestampFormat: form.watermark.timestampFormat ?? "UTC",
+          customText: form.watermark.customText?.trim() || null,
         },
         playback: {
           maxConcurrentSessions: form.playback.maxConcurrentSessions,
@@ -110,7 +113,7 @@ function VideoSecurityInner() {
       qc.setQueryData(QUERY_KEY, next);
       toast.success({ title: "Video security settings saved" });
     },
-    onError: (e) => toast.error({ title: errorMessage(e) }),
+    onError: (e) => toast.error({ title: isApiError(e) && e.code === "VALIDATION_FAILED" ? e.message : errorMessage(e) }),
   });
 
   const revokeMut = useMutation({
@@ -120,7 +123,7 @@ function VideoSecurityInner() {
       void qc.invalidateQueries({ queryKey: ["admin", "video-sessions"] });
       void qc.invalidateQueries({ queryKey: ["admin", "video-access-logs"] });
     },
-    onError: (e) => toast.error({ title: errorMessage(e) }),
+    onError: (e) => toast.error({ title: isApiError(e) && e.code === "VALIDATION_FAILED" ? e.message : errorMessage(e) }),
   });
 
   const uploadLogo = async (file: File) => {
@@ -274,15 +277,15 @@ function VideoSecurityInner() {
                     className="h-9 w-full cursor-pointer accent-brand"
                   />
                 </Field>
-                <Field label="Move Interval (sec)" htmlFor="wm-interval" hint="15–25s random">
+                <Field label="Move Interval (sec)" htmlFor="wm-interval" hint="5–30s">
                   <Input
                     id="wm-interval"
                     type="number"
-                    min={15}
-                    max={25}
+                    min={5}
+                    max={30}
                     value={wm.intervalSeconds}
                     disabled={!canEdit}
-                    onChange={(e) => setForm({ ...form, watermark: { ...wm, intervalSeconds: Math.min(25, Math.max(15, Number(e.target.value) || 15)) } })}
+                    onChange={(e) => setForm({ ...form, watermark: { ...wm, intervalSeconds: Math.min(30, Math.max(5, Number(e.target.value) || 5)) } })}
                   />
                 </Field>
                 <Field label="Size" htmlFor="wm-size">
@@ -310,13 +313,43 @@ function VideoSecurityInner() {
                   <Switch checked={wm.showStudentId} disabled={!canEdit} onCheckedChange={(v) => setForm({ ...form, watermark: { ...wm, showStudentId: v } })} />
                 </label>
                 <label className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-[13px]">
-                  <span>Show Masked Email</span>
-                  <Switch checked={wm.showMaskedEmail} disabled={!canEdit} onCheckedChange={(v) => setForm({ ...form, watermark: { ...wm, showMaskedEmail: v } })} />
+                  <span>Show Masked Email (ab***@...)</span>
+                  <Switch checked={wm.showMaskedEmail && !wm.showFullEmail} disabled={!canEdit || !!wm.showFullEmail} onCheckedChange={(v) => setForm({ ...form, watermark: { ...wm, showMaskedEmail: v } })} />
                 </label>
                 <label className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-[13px]">
-                  <span>Show UTC Timestamp</span>
+                  <span>Show Full Email</span>
+                  <Switch checked={!!wm.showFullEmail} disabled={!canEdit} onCheckedChange={(v) => setForm({ ...form, watermark: { ...wm, showFullEmail: v } })} />
+                </label>
+                <label className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-[13px]">
+                  <span>Show Timestamp</span>
                   <Switch checked={wm.showTimestamp} disabled={!canEdit} onCheckedChange={(v) => setForm({ ...form, watermark: { ...wm, showTimestamp: v } })} />
                 </label>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Timestamp Format" htmlFor="wm-ts-format">
+                  <Select
+                    id="wm-ts-format"
+                    value={wm.timestampFormat ?? "UTC"}
+                    disabled={!canEdit || !wm.showTimestamp}
+                    onValueChange={(v) => setForm({ ...form, watermark: { ...wm, timestampFormat: v as WatermarkTimestampFormat } })}
+                    options={[
+                      { value: "UTC", label: "UTC Time (HH:MM:SS UTC)" },
+                      { value: "LOCAL", label: "Local Time (HH:MM:SS)" },
+                      { value: "DATE_TIME", label: "Date & Local Time" },
+                    ]}
+                  />
+                </Field>
+                <Field label="Custom Watermark Text (optional)" htmlFor="wm-custom-text" hint="Shown alongside student info">
+                  <Input
+                    id="wm-custom-text"
+                    value={wm.customText ?? ""}
+                    maxLength={80}
+                    disabled={!canEdit}
+                    placeholder="e.g. CrackNCode Academy"
+                    onChange={(e) => setForm({ ...form, watermark: { ...wm, customText: e.target.value || null } })}
+                  />
+                </Field>
               </div>
             </div>
           </section>

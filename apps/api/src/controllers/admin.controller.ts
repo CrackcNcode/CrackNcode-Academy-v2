@@ -10,6 +10,7 @@ import { id, idParam, pageQuery, parse, text } from "../core/validate";
 import { actorOf, meta } from "../middleware/http";
 import * as admin from "../services/admin.service";
 import * as certificates from "../services/admin-certificates.service";
+import * as certTemplates from "../services/certificate-templates.service";
 import { isCurrencyCode, isTimeZone, readSettings, updateSettings } from "../services/admin-settings.service";
 import * as overview from "../services/admin-stats.service";
 import { listAudit } from "../services/audit.service";
@@ -170,4 +171,117 @@ export async function revokeCertificate(req: Request, res: Response) {
 export async function restoreCertificate(req: Request, res: Response) {
   parse(z.object({}).strict(), req.body);
   res.json(await certificates.restoreCertificate(actorOf(req), parse(idParam, req.params).id, meta(req)));
+}
+
+const manualIssueBody = z
+  .object({
+    userId: id(),
+    courseId: id(),
+    learnerName: text(120, 1).optional(),
+    courseTitle: text(160, 1).optional(),
+    instructorNames: z.array(text(120, 1)).max(10).optional(),
+    templateId: id().nullable().optional(),
+  })
+  .strict();
+
+export async function issueCertificate(req: Request, res: Response) {
+  const body = parse(manualIssueBody, req.body);
+  res.status(201).json(await certificates.issueManualCertificate(actorOf(req), body, meta(req)));
+}
+
+const updateCertificateBody = z
+  .object({
+    learnerName: text(120, 1),
+    courseTitle: text(160, 1),
+    instructorNames: z.array(text(120, 1)).max(10),
+    issuedAt: z.string().datetime(),
+    templateId: id().nullable(),
+  })
+  .partial()
+  .strict();
+
+export async function updateCertificate(req: Request, res: Response) {
+  const body = parse(updateCertificateBody, req.body);
+  res.json(await certificates.updateCertificate(actorOf(req), parse(idParam, req.params).id, body, meta(req)));
+}
+
+const reissueBody = z.object({ templateId: id().nullable().optional() }).strict();
+
+export async function reissueCertificate(req: Request, res: Response) {
+  const body = parse(reissueBody, req.body ?? {});
+  res.json(await certificates.reissueCertificate(actorOf(req), parse(idParam, req.params).id, body.templateId, meta(req)));
+}
+
+// ─── Certificate Templates ──────────────────────────────────────────────────
+
+const elementSchema = z
+  .object({
+    id: z.string().min(1).max(64),
+    kind: z.enum(["text", "image"]),
+    x: z.number().min(0).max(2400),
+    y: z.number().min(0).max(2400),
+    width: z.number().min(10).max(2400),
+    height: z.number().min(10).max(2400),
+    text: z.string().max(500).optional(),
+    fontFamily: z.enum(["Helvetica", "Times-Roman", "Courier"]).optional(),
+    fontSize: z.number().min(6).max(120).optional(),
+    fontWeight: z.enum(["normal", "bold"]).optional(),
+    fontStyle: z.enum(["normal", "italic"]).optional(),
+    color: z.string().max(32).optional(),
+    align: z.enum(["left", "center", "right"]).optional(),
+    letterSpacing: z.number().min(-5).max(30).optional(),
+    imageRole: z.enum(["LOGO", "AUTH_SIGNATURE", "INSTRUCTOR_SIGNATURE", "SEAL", "CUSTOM"]).optional(),
+    uploadId: id().nullable().optional(),
+    imageUrl: z.string().max(1000).nullable().optional(),
+    opacity: z.number().min(0.05).max(1).optional(),
+  })
+  .strict();
+
+const designSchema = z
+  .object({
+    backgroundColor: z.string().min(3).max(32),
+    backgroundImageUploadId: id().nullable().optional(),
+    backgroundImageUrl: z.string().max(1000).nullable().optional(),
+    borderEnabled: z.boolean(),
+    borderColor: z.string().min(3).max(32),
+    borderWidth: z.number().min(1).max(20),
+    borderStyle: z.enum(["single", "double", "ornate"]),
+    accentColor: z.string().min(3).max(32),
+    elements: z.array(elementSchema).max(60),
+  })
+  .strict();
+
+const createTemplateBody = z
+  .object({
+    name: text(120, 1),
+    preset: z.enum(["MODERN", "MINIMAL", "PREMIUM", "CLASSIC"]),
+    sizePreset: z.enum(["A4_LANDSCAPE", "A4_PORTRAIT", "CUSTOM"]),
+    widthPt: z.number().int().min(300).max(2400),
+    heightPt: z.number().int().min(300).max(2400),
+    design: designSchema,
+    isDefault: z.boolean().optional(),
+  })
+  .strict();
+
+export async function listCertificateTemplates(req: Request, res: Response) {
+  res.json(await certTemplates.listTemplates(actorOf(req)));
+}
+
+export async function createCertificateTemplate(req: Request, res: Response) {
+  const body = parse(createTemplateBody, req.body);
+  res.status(201).json(await certTemplates.createTemplate(actorOf(req), body, meta(req)));
+}
+
+export async function updateCertificateTemplate(req: Request, res: Response) {
+  const body = parse(createTemplateBody.partial().strict(), req.body);
+  res.json(await certTemplates.updateTemplate(actorOf(req), parse(idParam, req.params).id, body, meta(req)));
+}
+
+export async function duplicateCertificateTemplate(req: Request, res: Response) {
+  res.status(201).json(await certTemplates.duplicateTemplate(actorOf(req), parse(idParam, req.params).id, meta(req)));
+}
+
+export async function deleteCertificateTemplate(req: Request, res: Response) {
+  await certTemplates.deleteTemplate(actorOf(req), parse(idParam, req.params).id, meta(req));
+  res.status(204).end();
 }

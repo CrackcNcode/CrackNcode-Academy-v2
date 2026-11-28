@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { PlaybackWatermarkPolicy, WatermarkSize } from "@open-lms/types";
+import type { PlaybackWatermarkPolicy, WatermarkSize, WatermarkTimestampFormat } from "@open-lms/types";
 import { cn } from "@open-lms/ui";
 
 const SIZE_CLASSES: Record<WatermarkSize, string> = {
@@ -39,8 +39,15 @@ function pickNextPos(prevIndex: number): { index: number; x: number; y: number }
   };
 }
 
-function utcClock(now: Date): string {
-  return `${String(now.getUTCHours()).padStart(2, "0")}:${String(now.getUTCMinutes()).padStart(2, "0")}:${String(now.getUTCSeconds()).padStart(2, "0")} UTC`;
+function formatStamp(now: Date, format: WatermarkTimestampFormat = "UTC"): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  if (format === "LOCAL") {
+    return `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  }
+  if (format === "DATE_TIME") {
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  }
+  return `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())} UTC`;
 }
 
 /**
@@ -64,18 +71,19 @@ export function DynamicWatermark({
   const onTamperRef = useRef(onTamperDetected);
   onTamperRef.current = onTamperDetected;
 
+  const tsFormat = policy?.timestampFormat ?? "UTC";
   const [zone, setZone] = useState(() => pickNextPos(-1));
-  const [stamp, setStamp] = useState(() => utcClock(new Date()));
+  const [stamp, setStamp] = useState(() => formatStamp(new Date(), tsFormat));
 
-  const baseInterval = Math.min(25, Math.max(15, policy?.intervalSeconds ?? 18));
+  const baseInterval = Math.min(30, Math.max(5, policy?.intervalSeconds ?? 18));
 
-  // Randomized 15-25s repositioning loop
+  // Randomized repositioning loop around the configured interval (5–30s)
   useEffect(() => {
     if (!enabled) return;
     let timer = 0;
     const schedule = () => {
-      const minMs = 15_000;
-      const maxMs = Math.max(minMs, Math.min(25_000, baseInterval * 1000 + 2000));
+      const minMs = Math.max(5_000, (baseInterval - 2) * 1000);
+      const maxMs = Math.min(32_000, Math.max(minMs, (baseInterval + 2) * 1000));
       const delay = minMs + Math.random() * (maxMs - minMs);
       timer = window.setTimeout(() => {
         setZone((prev) => pickNextPos(prev.index));
@@ -86,12 +94,13 @@ export function DynamicWatermark({
     return () => window.clearTimeout(timer);
   }, [enabled, baseInterval]);
 
-  // Live playback UTC clock
+  // Live playback clock
   useEffect(() => {
     if (!enabled || !policy?.showTimestamp) return;
-    const id = window.setInterval(() => setStamp(utcClock(new Date())), 1000);
+    setStamp(formatStamp(new Date(), tsFormat));
+    const id = window.setInterval(() => setStamp(formatStamp(new Date(), tsFormat)), 1000);
     return () => window.clearInterval(id);
-  }, [enabled, policy?.showTimestamp]);
+  }, [enabled, policy?.showTimestamp, tsFormat]);
 
   // Lightweight DOM integrity detector (deterrence/telemetry, never claimed as unbreakable).
   useEffect(() => {
@@ -130,8 +139,9 @@ export function DynamicWatermark({
   const showLogo = policy ? policy.showLogo : false;
   const studentLabel = policy?.studentIdLabel ?? null;
   const maskedEmail = policy?.maskedEmail ?? (!policy ? fallbackText : null);
+  const customText = policy?.customText?.trim() || null;
   const showTimestamp = policy?.showTimestamp ?? false;
-  const fallbackLine = !studentLabel && !maskedEmail ? (policy?.text ?? fallbackText ?? "CrackNCode Academy") : null;
+  const fallbackLine = !studentLabel && !maskedEmail && !customText ? (policy?.text ?? fallbackText ?? "CrackNCode Academy") : null;
 
   return (
     <div ref={hostRef} aria-hidden className="pointer-events-none absolute inset-0 z-30 overflow-hidden select-none">
@@ -160,7 +170,7 @@ export function DynamicWatermark({
           )
         ) : null}
         <span className="whitespace-nowrap">
-          {[studentLabel, maskedEmail, fallbackLine, showTimestamp ? stamp : null].filter(Boolean).join(" · ")}
+          {[studentLabel, maskedEmail, customText, fallbackLine, showTimestamp ? stamp : null].filter(Boolean).join(" · ")}
         </span>
       </div>
     </div>

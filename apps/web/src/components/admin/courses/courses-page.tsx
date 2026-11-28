@@ -96,7 +96,7 @@ export function CoursesPage() {
   const tab = (TABS.some((t) => t.value === url.get("status")) ? url.get("status") : "ALL") as Tab;
   const q = url.get("q");
   const [creating, setCreating] = useState(false);
-  const canCreate = viewer.role === "ADMIN" || viewer.role === "INSTRUCTOR";
+  const canCreate = viewer.isSuperAdmin || viewer.canPerm("courses.create") || viewer.canPerm("courses.manage");
 
   const filters = { status: tab === "ALL" ? undefined : tab, q: q || undefined };
   const list = usePagedList<AdminCourseRow>({

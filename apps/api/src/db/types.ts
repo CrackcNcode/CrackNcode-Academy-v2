@@ -190,6 +190,20 @@ export interface Categories {
   slug: string;
 }
 
+export interface CertificateTemplates {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  design: Generated<Json>;
+  height_pt: Generated<number>;
+  id: string;
+  is_default: Generated<boolean>;
+  name: string;
+  preset: Generated<string>;
+  size_preset: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  width_pt: Generated<number>;
+}
+
 export interface Certificates {
   course_id: string;
   course_title: string;
@@ -203,6 +217,8 @@ export interface Certificates {
   revoked_by: string | null;
   revoked_reason: string | null;
   serial: string;
+  template_id: string | null;
+  template_snapshot: Json | null;
   user_id: string;
 }
 
@@ -262,6 +278,7 @@ export interface Courses {
   access_mode: Generated<AccessMode>;
   allow_downloads: Generated<boolean>;
   certificate_enabled: Generated<boolean>;
+  certificate_template_id: string | null;
   cover_upload_id: string | null;
   created_at: Generated<Timestamp>;
   created_by: string | null;
@@ -909,6 +926,7 @@ export interface DB {
   bundle_courses: BundleCourses;
   bundles: Bundles;
   categories: Categories;
+  certificate_templates: CertificateTemplates;
   certificates: Certificates;
   coupon_redemptions: CouponRedemptions;
   coupon_targets: CouponTargets;
