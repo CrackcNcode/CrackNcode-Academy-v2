@@ -51,6 +51,8 @@ tags:
     description: "plans on sale, quotes, starting a payment, the Razorpay return and order status."
   - name: "billing"
     description: "your orders, invoices and subscription."
+  - name: "recruitment"
+  - name: "tuition"
   - name: "admin/courses"
     description: "the course editor (authoring). Area \"courses\". ADMIN sees every course, SUPPORT reads every course, an INSTRUCTOR only the courses they are staff on (anything else is 404). OWNER (or ADMIN) manages settings, prices, staff and status; EDITOR edits content; GRADER reads. A viewer without the right gets 403 COURSE_ROLE_REQUIRED."
   - name: "admin/catalog"
@@ -63,6 +65,8 @@ tags:
     description: "reports on reviews and Q&A (area \"moderation\")."
   - name: "admin/commerce"
     description: "orders and refunds, subscriptions, plans, bundles, coupons and the orders CSV."
+  - name: "admin/recruitment"
+  - name: "admin/tuition"
   - name: "admin"
     description: "/api/admin operations: the operator session, the overview, learners and enrollments, certificates, staff roles, settings, integrations and the audit trail. Every route is signed in; each service opens with requireArea(actor, area) (domain/admin-permissions.ts), which is a 403 FORBIDDEN_AREA for roles without the area and for learners."
   - name: "webhooks/evs"
@@ -114,6 +118,15 @@ paths:
       summary: "Rotate the refresh cookie and return a new access token (`AuthResult`). 204 when there is no cookie (signed out);..."
       description: "Rotate the refresh cookie and return a new access token (`AuthResult`). 204 when there is no cookie (signed out); 401 SESSION_EXPIRED for a revoked or replayed one. Native: body `{ refreshToken }`, returns `IssuedNativeSession`."
       security: []
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/auth/impersonation/exit":
+    post:
+      tags: ["auth"]
+      operationId: "auth_exitImpersonation"
+      summary: "Exit an active \"View as User\" impersonation session and restore the original admin session."
+      security: [{ bearer: [] }]
       responses:
         "2XX": { description: Success }
         "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
@@ -271,6 +284,15 @@ paths:
       operationId: "meta_meta"
       summary: "`AcademyMeta`: name, tagline, logo, registration mode, currencies, gateway routing and public keys, AI and plan..."
       description: "`AcademyMeta`: name, tagline, logo, registration mode, currencies, gateway routing and public keys, AI and plan availability. Public; cached 30 seconds."
+      security: []
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/meta/favicon":
+    get:
+      tags: ["meta"]
+      operationId: "meta_favicon"
+      summary: "Active custom favicon stream with versioned cache headers (`?v=<uploadId>`)."
       security: []
       responses:
         "2XX": { description: Success }
@@ -537,6 +559,49 @@ paths:
       security: [{}, { bearer: [] }]
       parameters:
         - { name: itemId, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/learn/items/{itemId}/playback/heartbeat":
+    post:
+      tags: ["learn"]
+      operationId: "learn_playbackHeartbeat"
+      summary: "Playback heartbeat"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: itemId, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/learn/items/{itemId}/playback/event":
+    post:
+      tags: ["learn"]
+      operationId: "learn_playbackEvent"
+      summary: "Playback event"
+      description: "Signed-in callers may see more."
+      security: [{}, { bearer: [] }]
+      parameters:
+        - { name: itemId, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/learn/items/{itemId}/playback/end":
+    post:
+      tags: ["learn"]
+      operationId: "learn_playbackEnd"
+      summary: "Playback end"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: itemId, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/learn/drm/license":
+    post:
+      tags: ["learn"]
+      operationId: "learn_drmLicense"
+      summary: "Drm license"
+      security: [{ bearer: [] }]
       responses:
         "2XX": { description: Success }
         "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
@@ -1103,6 +1168,216 @@ paths:
       responses:
         "2XX": { description: Success }
         "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/recruitment/config":
+    get:
+      tags: ["recruitment"]
+      operationId: "recruitment_publicConfig"
+      summary: "Public config"
+      security: []
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/recruitment/my-profiles":
+    get:
+      tags: ["recruitment"]
+      operationId: "recruitment_myProfiles"
+      summary: "My profiles"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/recruitment/applications":
+    get:
+      tags: ["recruitment"]
+      operationId: "recruitment_listMine"
+      summary: "List mine"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    post:
+      tags: ["recruitment"]
+      operationId: "recruitment_saveOrSubmit"
+      summary: "Save or submit"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/recruitment/applications/{id}":
+    get:
+      tags: ["recruitment"]
+      operationId: "recruitment_getMine"
+      summary: "Get mine"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/recruitment/applications/{id}/respond":
+    post:
+      tags: ["recruitment"]
+      operationId: "recruitment_respond"
+      summary: "Respond"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/recruitment/applications/{id}/withdraw":
+    post:
+      tags: ["recruitment"]
+      operationId: "recruitment_withdraw"
+      summary: "Withdraw"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/recruitment/applications/{id}/documents/{docId}/download":
+    get:
+      tags: ["recruitment"]
+      operationId: "recruitment_downloadMyDoc"
+      summary: "Download my doc"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: docId, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/tuition/tutors":
+    get:
+      tags: ["tuition"]
+      operationId: "tuition_listTutors"
+      summary: "List tutors"
+      security: []
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/tuition/tutors/{id}":
+    get:
+      tags: ["tuition"]
+      operationId: "tuition_getTutor"
+      summary: "Get tutor"
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/tuition/posts":
+    get:
+      tags: ["tuition"]
+      operationId: "tuition_listPosts"
+      summary: "List posts"
+      description: "Signed-in callers may see more."
+      security: [{}, { bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    post:
+      tags: ["tuition"]
+      operationId: "tuition_createPost"
+      summary: "Create post"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/tuition/posts/{id}":
+    get:
+      tags: ["tuition"]
+      operationId: "tuition_getPost"
+      summary: "Get post"
+      description: "Signed-in callers may see more."
+      security: [{}, { bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/tuition/my/posts":
+    get:
+      tags: ["tuition"]
+      operationId: "tuition_myPosts"
+      summary: "My posts"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/tuition/my/posts/{id}/status":
+    patch:
+      tags: ["tuition"]
+      operationId: "tuition_updateMyPostStatus"
+      summary: "Update my post status"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/tuition/my/posts/{id}/applications/{appId}":
+    patch:
+      tags: ["tuition"]
+      operationId: "tuition_updateAppByGuardian"
+      summary: "Update app by guardian"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: appId, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/tuition/my/tutor-profile":
+    get:
+      tags: ["tuition"]
+      operationId: "tuition_myTutorProfile"
+      summary: "My tutor profile"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    patch:
+      tags: ["tuition"]
+      operationId: "tuition_updateMyTutorProfile"
+      summary: "Update my tutor profile"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/tuition/posts/{id}/apply":
+    post:
+      tags: ["tuition"]
+      operationId: "tuition_applyToPost"
+      summary: "Apply to post"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/tuition/my/applications":
+    get:
+      tags: ["tuition"]
+      operationId: "tuition_myApplications"
+      summary: "My applications"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/tuition/my/applications/{appId}/withdraw":
+    post:
+      tags: ["tuition"]
+      operationId: "tuition_withdrawApplication"
+      summary: "Withdraw application"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: appId, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   "/api/admin/courses":
     get:
       tags: ["admin/courses"]
@@ -1662,6 +1937,16 @@ paths:
       responses:
         "2XX": { description: Success }
         "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    delete:
+      tags: ["admin/commerce"]
+      operationId: "adminCommerce_deletePlan"
+      summary: "Delete an unused plan (no subscriptions or order history). 409 PLAN_IN_USE."
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   "/api/admin/commerce/plans/{id}/prices":
     put:
       tags: ["admin/commerce"]
@@ -1713,6 +1998,16 @@ paths:
       responses:
         "2XX": { description: Success }
         "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    delete:
+      tags: ["admin/commerce"]
+      operationId: "adminCommerce_deleteBundle"
+      summary: "Delete an unused bundle (no purchase history). 409 BUNDLE_IN_USE."
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   "/api/admin/commerce/bundles/{id}/prices":
     put:
       tags: ["admin/commerce"]
@@ -1758,6 +2053,491 @@ paths:
       tags: ["admin/commerce"]
       operationId: "adminCommerce_exportOrders"
       summary: "Orders created in `?from=&to=` (ISO, default the last 30 days, at most 400) as CSV, streamed."
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/recruitment/stats":
+    get:
+      tags: ["admin/recruitment"]
+      operationId: "adminRecruitment_adminStats"
+      summary: "Admin stats"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/recruitment/settings":
+    get:
+      tags: ["admin/recruitment"]
+      operationId: "adminRecruitment_adminGetSettings"
+      summary: "Admin get settings"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    patch:
+      tags: ["admin/recruitment"]
+      operationId: "adminRecruitment_adminUpdateSettings"
+      summary: "Admin update settings"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/recruitment/applications":
+    get:
+      tags: ["admin/recruitment"]
+      operationId: "adminRecruitment_adminList"
+      summary: "Admin list"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/recruitment/applications/export.csv":
+    get:
+      tags: ["admin/recruitment"]
+      operationId: "adminRecruitment_adminExportCsv"
+      summary: "Admin export csv"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/recruitment/applications/{id}":
+    get:
+      tags: ["admin/recruitment"]
+      operationId: "adminRecruitment_adminGet"
+      summary: "Admin get"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/recruitment/applications/{id}/status":
+    patch:
+      tags: ["admin/recruitment"]
+      operationId: "adminRecruitment_adminUpdateStatus"
+      summary: "Admin update status"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/recruitment/applications/{id}/reviewer":
+    patch:
+      tags: ["admin/recruitment"]
+      operationId: "adminRecruitment_adminAssignReviewer"
+      summary: "Admin assign reviewer"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/recruitment/applications/{id}/notes":
+    post:
+      tags: ["admin/recruitment"]
+      operationId: "adminRecruitment_adminAddNote"
+      summary: "Admin add note"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/recruitment/applications/{id}/documents/{docId}/download":
+    get:
+      tags: ["admin/recruitment"]
+      operationId: "adminRecruitment_adminDownloadDoc"
+      summary: "Admin download doc"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: docId, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/tuition/stats":
+    get:
+      tags: ["admin/tuition"]
+      operationId: "adminTuition_adminStats"
+      summary: "Admin stats"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/tuition/posts":
+    get:
+      tags: ["admin/tuition"]
+      operationId: "adminTuition_adminListPosts"
+      summary: "Admin list posts"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/tuition/posts/{id}/status":
+    patch:
+      tags: ["admin/tuition"]
+      operationId: "adminTuition_adminModeratePost"
+      summary: "Admin moderate post"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/tuition/tutors":
+    get:
+      tags: ["admin/tuition"]
+      operationId: "adminTuition_adminListTutors"
+      summary: "Admin list tutors"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/tuition/tutors/{id}":
+    patch:
+      tags: ["admin/tuition"]
+      operationId: "adminTuition_adminUpdateTutor"
+      summary: "Admin update tutor"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/dashboard":
+    get:
+      tags: ["admin"]
+      operationId: "admin_dashboard"
+      summary: "Dashboard"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/rbac/roles":
+    get:
+      tags: ["admin"]
+      operationId: "admin_listRoles"
+      summary: "List roles"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    post:
+      tags: ["admin"]
+      operationId: "admin_createRole"
+      summary: "Create role"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/rbac/roles/{id}":
+    patch:
+      tags: ["admin"]
+      operationId: "admin_updateRole"
+      summary: "Update role"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    delete:
+      tags: ["admin"]
+      operationId: "admin_deleteRole"
+      summary: "Delete role"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/rbac/roles/{id}/duplicate":
+    post:
+      tags: ["admin"]
+      operationId: "admin_duplicateRole"
+      summary: "Duplicate role"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/rbac/permissions":
+    get:
+      tags: ["admin"]
+      operationId: "admin_listPermissions"
+      summary: "List permissions"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    post:
+      tags: ["admin"]
+      operationId: "admin_createPermission"
+      summary: "Create permission"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/rbac/roles/{id}/permissions":
+    put:
+      tags: ["admin"]
+      operationId: "admin_updateRolePermissions"
+      summary: "Update role permissions"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/rbac/roles/{id}/permissions/copy":
+    post:
+      tags: ["admin"]
+      operationId: "admin_copyRolePermissions"
+      summary: "Copy role permissions"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/rbac/roles/{id}/history":
+    get:
+      tags: ["admin"]
+      operationId: "admin_permissionHistory"
+      summary: "Permission history"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/rbac/users":
+    get:
+      tags: ["admin"]
+      operationId: "admin_listUsers"
+      summary: "List users"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    post:
+      tags: ["admin"]
+      operationId: "admin_createUser"
+      summary: "Create user"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/rbac/users/{id}/roles":
+    put:
+      tags: ["admin"]
+      operationId: "admin_setUserRoles"
+      summary: "Set user roles"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/rbac/users/{id}/status":
+    post:
+      tags: ["admin"]
+      operationId: "admin_updateUserStatus"
+      summary: "Update user status"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/impersonate/start":
+    post:
+      tags: ["admin"]
+      operationId: "admin_startImpersonation"
+      summary: "Start impersonation"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/impersonation-history":
+    get:
+      tags: ["admin"]
+      operationId: "admin_impersonationHistory"
+      summary: "Impersonation history"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/org/departments":
+    get:
+      tags: ["admin"]
+      operationId: "admin_listDepartments"
+      summary: "List departments"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    post:
+      tags: ["admin"]
+      operationId: "admin_createDepartment"
+      summary: "Create department"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/org/departments/{id}":
+    patch:
+      tags: ["admin"]
+      operationId: "admin_updateDepartment"
+      summary: "Update department"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    delete:
+      tags: ["admin"]
+      operationId: "admin_deleteDepartment"
+      summary: "Delete department"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/org/employees":
+    get:
+      tags: ["admin"]
+      operationId: "admin_listEmployees"
+      summary: "List employees"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    post:
+      tags: ["admin"]
+      operationId: "admin_createEmployee"
+      summary: "Create employee"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/org/employees/{id}":
+    get:
+      tags: ["admin"]
+      operationId: "admin_getEmployee"
+      summary: "Get employee"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    patch:
+      tags: ["admin"]
+      operationId: "admin_updateEmployee"
+      summary: "Update employee"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/tasks":
+    get:
+      tags: ["admin"]
+      operationId: "admin_listTasks"
+      summary: "List tasks"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    post:
+      tags: ["admin"]
+      operationId: "admin_createTask"
+      summary: "Create task"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/tasks/{id}":
+    patch:
+      tags: ["admin"]
+      operationId: "admin_updateTask"
+      summary: "Update task"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/tasks/{id}/comments":
+    get:
+      tags: ["admin"]
+      operationId: "admin_listTaskComments"
+      summary: "List task comments"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    post:
+      tags: ["admin"]
+      operationId: "admin_addTaskComment"
+      summary: "Add task comment"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/video/security":
+    get:
+      tags: ["admin"]
+      operationId: "admin_getSecurity"
+      summary: "Get security"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    patch:
+      tags: ["admin"]
+      operationId: "admin_updateSecurity"
+      summary: "Update security"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/video/sessions":
+    get:
+      tags: ["admin"]
+      operationId: "admin_listSessions"
+      summary: "List sessions"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/video/sessions/{id}/revoke":
+    post:
+      tags: ["admin"]
+      operationId: "admin_revokeSession"
+      summary: "Revoke session"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/video/access-logs":
+    get:
+      tags: ["admin"]
+      operationId: "admin_listAccessLogs"
+      summary: "List access logs"
       security: [{ bearer: [] }]
       responses:
         "2XX": { description: Success }
@@ -1940,6 +2720,36 @@ paths:
       responses:
         "2XX": { description: Success }
         "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    post:
+      tags: ["admin"]
+      operationId: "admin_issueCertificate"
+      summary: "Issue certificate"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/certificates/{id}":
+    patch:
+      tags: ["admin"]
+      operationId: "admin_updateCertificate"
+      summary: "Update certificate"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/certificates/{id}/reissue":
+    post:
+      tags: ["admin"]
+      operationId: "admin_reissueCertificate"
+      summary: "Reissue certificate"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   "/api/admin/certificates/{id}/revoke":
     post:
       tags: ["admin"]
@@ -1957,6 +2767,55 @@ paths:
       tags: ["admin"]
       operationId: "admin_restoreCertificate"
       summary: "Restore a revoked certificate. `AdminCertificateRow`. 409 CERTIFICATE_NOT_REVOKED. Area certificates."
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/certificate-templates":
+    get:
+      tags: ["admin"]
+      operationId: "admin_listCertificateTemplates"
+      summary: "Dynamic Certificate Templates (area certificates)."
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    post:
+      tags: ["admin"]
+      operationId: "admin_createCertificateTemplate"
+      summary: "Create certificate template"
+      security: [{ bearer: [] }]
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/certificate-templates/{id}":
+    patch:
+      tags: ["admin"]
+      operationId: "admin_updateCertificateTemplate"
+      summary: "Update certificate template"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    delete:
+      tags: ["admin"]
+      operationId: "admin_deleteCertificateTemplate"
+      summary: "Delete certificate template"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/admin/certificate-templates/{id}/duplicate":
+    post:
+      tags: ["admin"]
+      operationId: "admin_duplicateCertificateTemplate"
+      summary: "Duplicate certificate template"
       security: [{ bearer: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
@@ -2037,6 +2896,24 @@ paths:
       operationId: "webhooksEvs_webhook"
       summary: "`video.ready` / `video.failed`: set the status (and duration) of every EVS lecture with that video id. Returns `{..."
       description: "`video.ready` / `video.failed`: set the status (and duration) of every EVS lecture with that video id. Returns `{ received, updated }`. 400 BAD_SIGNATURE, BAD_PAYLOAD; 503 EVS_WEBHOOK_NOT_CONFIGURED."
+      security: []
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/webhooks/bunny":
+    post:
+      tags: ["webhooks"]
+      operationId: "webhooks_bunnyWebhook"
+      summary: "Bunny webhook"
+      security: []
+      responses:
+        "2XX": { description: Success }
+        "4XX": { description: Client error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/webhooks/mux":
+    post:
+      tags: ["webhooks"]
+      operationId: "webhooks_muxWebhook"
+      summary: "Mux webhook"
       security: []
       responses:
         "2XX": { description: Success }
