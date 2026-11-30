@@ -11,7 +11,7 @@
 export const USER_ROLES = ["LEARNER", "INSTRUCTOR", "SUPPORT", "FINANCE", "ADMIN", "SUPER_ADMIN"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 export type UserStatus = "PENDING_VERIFICATION" | "ACTIVE" | "SUSPENDED" | "BANNED" | "DEACTIVATED";
-export type UploadPurpose = "AVATAR" | "COURSE_COVER" | "LECTURE_PDF" | "LECTURE_RESOURCE" | "SUBMISSION" | "BRANDING";
+export type UploadPurpose = "AVATAR" | "COURSE_COVER" | "LECTURE_PDF" | "LECTURE_RESOURCE" | "SUBMISSION" | "BRANDING" | "APPLICATION_DOC";
 export type UploadKind = "IMAGE" | "VIDEO" | "AUDIO" | "PDF" | "DOCUMENT" | "ARCHIVE" | "OTHER";
 export type UploadStatus = "PENDING" | "COMPLETE" | "READY" | "REJECTED" | "DELETED";
 export type ContentStatus = "PUBLISHED" | "HIDDEN" | "DELETED";
@@ -112,7 +112,7 @@ export interface Me extends UserSummary {
 export interface AcademyMeta {
   academyName: string;
   tagline: string;
-  logoUrl: string | null;
+  faviconUrl: string | null;
   registration: "OPEN" | "CLOSED";
   /** Currencies the price book sells in, the default first. */
   currencies: string[];
@@ -142,11 +142,58 @@ export interface AcademyMeta {
   };
 }
 
+export type ImpersonationMode = "READ_ONLY" | "INTERACTIVE";
+
+export interface ImpersonationInfo {
+  active: true;
+  sessionId: string;
+  mode: ImpersonationMode;
+  reason: string;
+  expiresAt: string;
+  adminUser: {
+    id: string;
+    username: string;
+    displayName: string;
+  };
+  targetUser: {
+    id: string;
+    username: string;
+    displayName: string;
+    email: string;
+  };
+}
+
+export interface StartImpersonationInput {
+  targetUserId: string;
+  reason: string;
+  mode?: ImpersonationMode;
+}
+
+export interface ImpersonationSessionRow {
+  id: string;
+  adminUserId: string;
+  adminDisplayName: string;
+  adminUsername: string;
+  targetUserId: string;
+  targetDisplayName: string;
+  targetUsername: string;
+  targetEmail: string;
+  reason: string;
+  mode: ImpersonationMode;
+  ip: string | null;
+  createdAt: string;
+  expiresAt: string;
+  endedAt: string | null;
+  endedReason: string | null;
+}
+
 export interface AuthResult {
   accessToken: string;
   /** Seconds until the access token expires; refresh through POST /api/auth/refresh. */
   expiresIn: number;
   user: Me;
+  /** Present when an authorized admin is viewing the platform as another user. */
+  impersonation?: ImpersonationInfo | null;
 }
 
 /**
@@ -200,6 +247,8 @@ export * from "./learning";
 export * from "./commerce";
 export * from "./admin";
 export * from "./rbac";
+export * from "./recruitment";
+export * from "./tuition";
 export * from "./video-security";
 export * from "./certificate";
 

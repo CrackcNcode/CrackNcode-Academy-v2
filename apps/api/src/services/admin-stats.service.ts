@@ -11,6 +11,7 @@
 import type { AdminStats } from "@open-lms/types";
 import type { Response } from "express";
 import { requireArea, type Actor } from "../core/context";
+import { seesAllCourses } from "../domain/admin-permissions";
 import { badRequest } from "../core/errors";
 import { adminStatsRepo, type CourseScope, type StatsRange } from "../repositories/admin-stats.repository";
 import { manageableCourseIds } from "./access.service";
@@ -42,7 +43,7 @@ export function resolveRange(q: { from?: string; to?: string }, timezone: string
 }
 
 async function scopeOf(actor: Actor): Promise<CourseScope> {
-  return actor.role === "INSTRUCTOR" ? ((await manageableCourseIds(actor)) ?? []) : null;
+  return seesAllCourses(actor.role, actor) ? null : ((await manageableCourseIds(actor)) ?? []);
 }
 
 export async function stats(actor: Actor, q: { from?: string; to?: string }): Promise<AdminStats> {

@@ -4,10 +4,11 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ImagePlus, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { isApiError } from "@open-lms/api-client";
 import { Button, Field, IconButton, Input, Select, Skeleton, Textarea, toast } from "@open-lms/ui";
 import type { AdminBundle, AdminCourseRow, Money } from "@open-lms/types";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { exponentOf, formatMoney, savingPercent } from "@/lib/money";
@@ -73,6 +74,7 @@ function BundleFormBody({ bundle, onClose, onCreated }: { bundle: AdminBundle | 
   const [uploading, setUploading] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const pickCover = async (file: File) => {
@@ -123,7 +125,23 @@ function BundleFormBody({ bundle, onClose, onCreated }: { bundle: AdminBundle | 
   const e = formState.errors;
   const coverSrc = cover?.preview ?? bundle?.cover?.url ?? null;
 
+  const handleDelete = async () => {
+    if (!bundle) return;
+    try {
+      await api().adminCommerce.deleteBundle(bundle.id);
+      qc.removeQueries({ queryKey: qk.admin.detail("bundles", bundle.id) });
+      void qc.invalidateQueries({ queryKey: qk.admin.list("bundles") });
+      void qc.invalidateQueries({ queryKey: qk.bundles });
+      toast.success({ title: `Deleted "${bundle.title}".` });
+      onClose();
+    } catch (err) {
+      toast.error({ title: errorMessage(err) });
+      throw err;
+    }
+  };
+
   return (
+    <>
     <form onSubmit={(ev) => void submit(ev)} noValidate className="flex min-h-full flex-col" data-testid="bundle-form">
       <DetailSection title="Details">
         <div className="space-y-4">
@@ -242,6 +260,12 @@ function BundleFormBody({ bundle, onClose, onCreated }: { bundle: AdminBundle | 
       </DetailSection>
 
       <div className="sticky bottom-0 mt-auto flex items-center justify-end gap-2 border-t border-border bg-card py-3">
+        {bundle ? (
+          <Button type="button" variant="outline" className="mr-auto border-danger/30 text-danger hover:bg-danger-soft" onClick={() => setConfirmDelete(true)} disabled={busy} data-testid="bundle-delete">
+            <Trash2 className="mr-1.5 size-4" />
+            Delete
+          </Button>
+        ) : null}
         {formError ? (
           <p role="alert" className="mr-auto text-[13px] font-medium text-danger">
             {formError}
@@ -255,6 +279,19 @@ function BundleFormBody({ bundle, onClose, onCreated }: { bundle: AdminBundle | 
         </Button>
       </div>
     </form>
+    {bundle ? (
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title={`Delete "${bundle.title}"?`}
+        description="This permanently removes the bundle, its course associations, prices, and coupon targets. Bundles with existing purchase history cannot be deleted and should be archived instead."
+        confirmLabel="Delete bundle"
+        destructive
+        onConfirm={handleDelete}
+        testId="bundle-delete-confirm"
+      />
+    ) : null}
+    </>
   );
 }
 

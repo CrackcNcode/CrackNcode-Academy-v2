@@ -5,9 +5,11 @@ import type { CheckoutQuote, Money } from "@open-lms/types";
 import { Button, Input, Skeleton, cn } from "@open-lms/ui";
 import { CourseCover } from "@/components/course/course-cover";
 import { couponView, normaliseCoupon, recurringNote, taxLineLabel, type CheckoutItem } from "@/lib/checkout";
+import { pick, useLocale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 
 const TYPE_WORD: Record<CheckoutItem["type"], string> = { COURSE: "Course", BUNDLE: "Bundle", PLAN: "Plan" };
+const TYPE_WORD_BN: Record<CheckoutItem["type"], string> = { COURSE: "কোর্স", BUNDLE: "বান্ডেল", PLAN: "প্ল্যান" };
 
 export function OrderSummary({
   quote,
@@ -22,14 +24,19 @@ export function OrderSummary({
   onCoupon: (code: string | null) => void;
   updating?: boolean;
 }) {
+  const { locale } = useLocale();
   const first = quote.lines[0];
-  const title = first?.title ?? TYPE_WORD[item.type];
-  const kind = item.type === "PLAN" ? `Plan, billed ${item.interval === "YEAR" ? "yearly" : "monthly"}` : TYPE_WORD[item.type];
+  const typeWord = locale === "bn" ? TYPE_WORD_BN[item.type] : TYPE_WORD[item.type];
+  const title = first?.title ?? typeWord;
+  const kind =
+    item.type === "PLAN"
+      ? pick(locale, `প্ল্যান, ${item.interval === "YEAR" ? "বার্ষিক" : "মাসিক"} বিলিং`, `Plan, billed ${item.interval === "YEAR" ? "yearly" : "monthly"}`)
+      : typeWord;
   const tax = taxLineLabel(quote);
   const note = recurringNote(quote);
   return (
     <div className={cn("transition-opacity", updating && "opacity-70")} data-testid="order-summary" aria-busy={updating || undefined}>
-      <h2 className="font-display text-[20px] font-semibold tracking-[-0.01em]">Order summary</h2>
+      <h2 className="font-display text-[20px] font-semibold tracking-[-0.01em]">{pick(locale, "অর্ডার সারসংক্ষেপ", "Order summary")}</h2>
       <div className="mt-4 flex gap-4 border-t border-border pt-4">
         <CourseCover src={null} title={title} seed={item.id} size="sm" rounded="all" className="w-28 shrink-0" />
         <div className="min-w-0">
@@ -45,21 +52,30 @@ export function OrderSummary({
           {quote.lines.map((l) => (
             <li key={`${l.type}:${l.id}`} className="flex justify-between gap-4 py-2.5 text-[14px]">
               <span className="min-w-0 truncate">{l.title}</span>
-              <span className="shrink-0 tabular-nums">{formatMoney(l.unit)}</span>
+              <span className="shrink-0 tabular-nums">{formatMoney(l.unit, { locale })}</span>
             </li>
           ))}
         </ul>
       ) : null}
 
       <dl className="mt-4 space-y-2 border-t border-border pt-4 text-[14px]">
-        <Row label="Subtotal" value={quote.subtotal} testId="summary-subtotal" />
-        {quote.discount.amountMinor > 0 ? <Row label={quote.coupon ? `Discount (${quote.coupon.code})` : "Discount"} value={quote.discount} negative testId="summary-discount" /> : null}
+        <Row label={pick(locale, "উপমোট", "Subtotal")} value={quote.subtotal} testId="summary-subtotal" />
+        {quote.discount.amountMinor > 0 ? (
+          <Row
+            label={quote.coupon ? pick(locale, `ছাড় (${quote.coupon.code})`, `Discount (${quote.coupon.code})`) : pick(locale, "ছাড়", "Discount")}
+            value={quote.discount}
+            negative
+            testId="summary-discount"
+          />
+        ) : null}
         {tax ? <Row label={tax} value={quote.tax} testId="summary-tax" /> : null}
       </dl>
       <div className="mt-3 flex items-baseline justify-between gap-4 border-t border-border pt-3">
-        <span className="font-semibold">Total{quote.recurring?.trialDays ? " today" : ""}</span>
+        <span className="font-semibold">
+          {pick(locale, quote.recurring?.trialDays ? "আজকের মোট" : "মোট", quote.recurring?.trialDays ? "Total today" : "Total")}
+        </span>
         <span className="font-display text-[26px] font-semibold tracking-[-0.02em] tabular-nums" data-testid="summary-total" aria-live="polite">
-          {formatMoney(quote.total)}
+          {formatMoney(quote.total, { locale })}
         </span>
       </div>
       {note ? (
@@ -74,16 +90,18 @@ export function OrderSummary({
 }
 
 function Row({ label, value, negative, testId }: { label: string; value: Money; negative?: boolean; testId?: string }) {
+  const { locale } = useLocale();
   return (
     <div className="flex justify-between gap-4" data-testid={testId}>
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="tabular-nums">{negative ? `-${formatMoney(value)}` : formatMoney(value)}</dd>
+      <dd className="tabular-nums">{negative ? `-${formatMoney(value, { locale })}` : formatMoney(value, { locale })}</dd>
     </div>
   );
 }
 
 /** "Have a coupon?" opens an input; an applied code reads "CODE · 20% off · Remove". */
 export function CouponRow({ quote, couponCode, onCoupon, updating }: { quote: CheckoutQuote | null; couponCode: string | null; onCoupon: (code: string | null) => void; updating: boolean }) {
+  const { locale } = useLocale();
   const view = couponView(quote, couponCode);
   const [open, setOpen] = useState(!!couponCode);
   const [text, setText] = useState(couponCode ?? "");
@@ -109,7 +127,7 @@ export function CouponRow({ quote, couponCode, onCoupon, updating }: { quote: Ch
             setOpen(false);
           }}
         >
-          Remove
+          {pick(locale, "সরান", "Remove")}
         </button>
       </p>
     );
@@ -119,7 +137,7 @@ export function CouponRow({ quote, couponCode, onCoupon, updating }: { quote: Ch
     return (
       <p className="mt-5 border-t border-border pt-4">
         <button type="button" className="text-[14px] font-medium text-link hover:underline" onClick={() => setOpen(true)} data-testid="coupon-open">
-          Have a coupon?
+          {pick(locale, "কুপন কোড আছে?", "Have a coupon?")}
         </button>
       </p>
     );
@@ -137,7 +155,7 @@ export function CouponRow({ quote, couponCode, onCoupon, updating }: { quote: Ch
       noValidate
     >
       <label htmlFor="coupon-code" className="text-[13px] font-medium">
-        Coupon code
+        {pick(locale, "কুপন কোড", "Coupon code")}
       </label>
       <div className="mt-1.5 flex gap-2">
         <Input
@@ -155,7 +173,7 @@ export function CouponRow({ quote, couponCode, onCoupon, updating }: { quote: Ch
           data-testid="coupon-input"
         />
         <Button type="submit" variant="outline" disabled={!code} loading={pending} data-testid="coupon-apply">
-          Apply
+          {pick(locale, "প্রয়োগ করুন", "Apply")}
         </Button>
       </div>
       {view.state === "error" && view.code === code ? (
@@ -172,7 +190,7 @@ export function CouponRow({ quote, couponCode, onCoupon, updating }: { quote: Ch
           if (couponCode) onCoupon(null);
         }}
       >
-        Cancel
+        {pick(locale, "বাতিল", "Cancel")}
       </button>
     </form>
   );

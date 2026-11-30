@@ -230,7 +230,7 @@ export async function unban(actor: Actor, userId: string, meta: RequestMeta): Pr
 /** POST /admin/learners/:id/erase (ADMIN only): anonymise now, keeping financial records. */
 export async function erase(actor: Actor, userId: string, reason: string, meta: RequestMeta): Promise<void> {
   requireArea(actor, "learners");
-  if (actor.role !== "ADMIN") throw forbidden("Only an administrator can erase an account", "FORBIDDEN_AREA");
+  if (actor.role !== "ADMIN" && actor.role !== "SUPER_ADMIN") throw forbidden("Only an administrator can erase an account", "FORBIDDEN_AREA");
   await withTransaction(async (trx) => {
     const u = await lockUser(userId, trx);
     assertCanActOn(actor, u);

@@ -8,19 +8,21 @@ import { useAuth } from "@/lib/auth";
 import { useCounts } from "@/lib/hooks/queries";
 import { HOME_NAV } from "./nav-items";
 import { useNavItems } from "./header";
+import { pick, useLocale } from "@/lib/i18n";
 
 /** Mobile tab bar (below md), signed in only. */
 export function BottomNav() {
   const pathname = usePathname() ?? "/";
   const { status } = useAuth();
   const nav = useNavItems();
+  const { locale } = useLocale();
   const unread = useCounts().data?.notifications ?? 0;
   if (status !== "signed-in") return null;
   const items = [
-    HOME_NAV,
+    { ...HOME_NAV, label: pick(locale, "হোম", "Home") },
     ...nav.filter((n) => n.href !== "/plans"),
-    { href: "/notifications", label: "Alerts", icon: Bell, match: (p: string) => p.startsWith("/notifications") },
-    { href: "/account", label: "Account", icon: UserRound, match: (p: string) => p.startsWith("/account") },
+    { href: "/notifications", label: pick(locale, "বিজ্ঞপ্তি", "Alerts"), icon: Bell, match: (p: string) => p.startsWith("/notifications") },
+    { href: "/account", label: pick(locale, "অ্যাকাউন্ট", "Account"), icon: UserRound, match: (p: string) => p.startsWith("/account") },
   ];
   return (
     <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">

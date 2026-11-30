@@ -31,6 +31,8 @@ router.post("/plans", ctrl.createPlan);
 router.patch("/plans/:id", ctrl.updatePlan);
 /** Replace a plan's prices `{ prices: { currency, interval, amountMinor }[] }`. Returns `AdminPrice[]`. 400 CURRENCY_NOT_ENABLED, DUPLICATE_PRICE. */
 router.put("/plans/:id/prices", ctrl.putPlanPrices);
+/** Delete an unused plan (no subscriptions or order history). 409 PLAN_IN_USE. */
+router.delete("/plans/:id", ctrl.deletePlan);
 /** Bundles, `?q=&status=&cursor=`. Returns `Page<AdminBundle>`. */
 router.get("/bundles", ctrl.bundles);
 /** Create a bundle `{ slug, title, description?, coverUploadId?, status?, courseIds? }`. Returns `AdminBundle`. 400 UNKNOWN_COURSE; 409 BUNDLE_EMPTY, SLUG_TAKEN. */
@@ -41,6 +43,8 @@ router.get("/bundles/:id", ctrl.bundle);
 router.patch("/bundles/:id", ctrl.updateBundle);
 /** Replace a bundle's prices `{ prices: { currency, amountMinor, compareAtMinor? }[] }`. Returns `AdminPrice[]`. */
 router.put("/bundles/:id/prices", ctrl.putBundlePrices);
+/** Delete an unused bundle (no purchase history). 409 BUNDLE_IN_USE. */
+router.delete("/bundles/:id", ctrl.deleteBundle);
 /** Coupons, `?q=&cursor=`. Area coupons. Returns `Page<AdminCoupon>`. */
 router.get("/coupons", ctrl.coupons);
 /** Create a coupon (kind PERCENT with percentOff, or FIXED with amountOffMinor and currency; SPECIFIC scope with targets). Returns `AdminCoupon`. 409 COUPON_CODE_TAKEN. */

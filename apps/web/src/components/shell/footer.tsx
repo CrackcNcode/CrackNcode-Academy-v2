@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { pick, useLocale } from "@/lib/i18n";
 import { useAcademyMeta, useProductName } from "@/lib/meta";
-import { Wordmark } from "@/components/common/wordmark";
+import { BrandLogo } from "@/components/common/wordmark";
 
 export function Footer() {
   const name = useProductName();
@@ -46,8 +46,8 @@ export function Footer() {
     <footer className="mt-24 border-t border-ink/20 bg-[#090E16] text-[#FFF5F5]">
       <div className="mx-auto grid max-w-[1280px] gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="space-y-4">
-          <div className="[&_*]:text-[#FFF5F5]">
-            <Wordmark />
+          <div>
+            <BrandLogo variant="dark" imgClassName="w-[210px] sm:w-[240px]" />
           </div>
           <p className="max-w-sm text-[14px] leading-relaxed text-[#FFF5F5]/75">
             {pick(

@@ -25,7 +25,7 @@ const STATUS_STYLE: Record<TaskStatus, string> = {
   COMPLETED: "bg-success-soft text-success-soft-foreground",
   REJECTED: "bg-danger-soft text-danger-soft-foreground",
   CANCELLED: "bg-muted text-muted-foreground",
-  OVERDUE: "bg-danger text-white",
+  OVERDUE: "bg-danger text-danger-foreground",
 };
 
 export function TasksManagementPage() {

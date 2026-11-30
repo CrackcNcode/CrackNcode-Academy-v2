@@ -1,6 +1,6 @@
 /** The admin sidebar model: groups of areas, filtered by what the session permits. Pure (tested). */
 import {
-  Award, BookOpen, Building2, CheckSquare, ClipboardCheck, Film, FolderTree, Gauge, KeyRound, Package, Receipt, ScrollText,
+  Award, BookOpen, Briefcase, Building2, CheckSquare, ClipboardCheck, Film, FolderTree, Gauge, GraduationCap, KeyRound, Package, Receipt, ScrollText,
   Settings2, ShieldAlert, ShieldCheck, Ticket, UserCheck, UserCog, Users, type LucideIcon,
 } from "lucide-react";
 import type { AdminArea, AdminSession } from "@open-lms/types";
@@ -56,6 +56,14 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { area: "employees", href: "/admin/employees", label: "Employee Management", icon: UserCheck },
       { area: "departments", href: "/admin/departments", label: "Department Management", icon: Building2 },
       { area: "tasks", href: "/admin/tasks", label: "Task Management", icon: CheckSquare },
+    ],
+  },
+  {
+    label: "Recruitment & Applications",
+    items: [
+      { area: "recruitment", href: "/admin/recruitment", label: "Applications", icon: Briefcase },
+      { area: "recruitment", href: "/admin/recruitment/settings", label: "Application Settings", icon: Settings2 },
+      { area: "tuition", href: "/admin/tuition", label: "Tuition Marketplace", icon: GraduationCap },
     ],
   },
   {

@@ -16,15 +16,25 @@ export function relativeTime(value: string | number | Date, now: number | Date =
   const ref = typeof now === "number" ? now : now.getTime();
   const diff = ref - d.getTime();
   if (Number.isNaN(diff)) return "";
+  const isBn = locale?.startsWith("bn");
   if (diff < 0) {
     // Future (events): "in 3 days".
     return futureTime(d, ref, locale);
   }
-  if (diff < 45_000) return "Just now";
-  if (diff < HOUR) return `${Math.max(1, Math.round(diff / MIN))}m`;
-  if (diff < DAY) return `${Math.floor(diff / HOUR)}h`;
-  if (diff < 2 * DAY && isYesterday(d, ref)) return "Yesterday";
-  if (diff < 7 * DAY) return `${Math.max(1, Math.floor(diff / DAY))}d`;
+  if (diff < 45_000) return isBn ? "এইমাত্র" : "Just now";
+  if (diff < HOUR) {
+    const mins = Math.max(1, Math.round(diff / MIN));
+    return isBn ? `${new Intl.NumberFormat("bn-BD").format(mins)}মি` : `${mins}m`;
+  }
+  if (diff < DAY) {
+    const hrs = Math.floor(diff / HOUR);
+    return isBn ? `${new Intl.NumberFormat("bn-BD").format(hrs)}ঘ` : `${hrs}h`;
+  }
+  if (diff < 2 * DAY && isYesterday(d, ref)) return isBn ? "গতকাল" : "Yesterday";
+  if (diff < 7 * DAY) {
+    const days = Math.max(1, Math.floor(diff / DAY));
+    return isBn ? `${new Intl.NumberFormat("bn-BD").format(days)}দি` : `${days}d`;
+  }
   const sameYear = d.getFullYear() === new Date(ref).getFullYear();
   return new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }) }).format(d);
 }

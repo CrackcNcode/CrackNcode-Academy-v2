@@ -3,18 +3,19 @@
  * sessionStorage, so an injected script cannot lift a long-lived credential.
  * Reloading the page re-establishes it from the httpOnly refresh cookie.
  */
-import type { AuthResult, Me } from "@open-lms/types";
+import type { AuthResult, ImpersonationInfo, Me } from "@open-lms/types";
 
 type Listener = () => void;
 
 export interface SessionSnapshot {
   status: "loading" | "signed-in" | "signed-out";
   user: Me | null;
+  impersonation: ImpersonationInfo | null;
 }
 
 let accessToken: string | null = null;
 let expiresAt = 0;
-let snapshot: SessionSnapshot = { status: "loading", user: null };
+let snapshot: SessionSnapshot = { status: "loading", user: null, impersonation: null };
 const listeners = new Set<Listener>();
 const tokenListeners = new Set<(token: string | null) => void>();
 
@@ -53,20 +54,20 @@ export const session = {
     const changed = result.accessToken !== accessToken;
     accessToken = result.accessToken;
     expiresAt = now + result.expiresIn * 1000;
-    snapshot = { status: "signed-in", user: result.user };
+    snapshot = { status: "signed-in", user: result.user, impersonation: result.impersonation ?? null };
     emit();
     if (changed) for (const l of tokenListeners) l(accessToken);
   },
   setUser(user: Me) {
     if (snapshot.status !== "signed-in") return;
-    snapshot = { status: "signed-in", user };
+    snapshot = { status: "signed-in", user, impersonation: snapshot.impersonation };
     emit();
   },
   clear() {
     const had = accessToken !== null;
     accessToken = null;
     expiresAt = 0;
-    snapshot = { status: "signed-out", user: null };
+    snapshot = { status: "signed-out", user: null, impersonation: null };
     emit();
     if (had) for (const l of tokenListeners) l(null);
   },

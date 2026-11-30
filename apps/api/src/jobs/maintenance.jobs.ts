@@ -108,8 +108,14 @@ export async function purgeAccounts(limit = 200): Promise<number> {
         if (!u?.deletion_requested_at || u.deletion_requested_at.getTime() > Date.now() - DELETION_GRACE_DAYS * 86_400_000) return false;
         const live = await trx.selectFrom("subscriptions").select("id").where("user_id", "=", id).where("status", "in", [...LIVE_SUBSCRIPTION]).executeTakeFirst();
         if (live) return false;
-        if (u.role === "ADMIN") {
-          const other = await trx.selectFrom("users").select("id").where("role", "=", "ADMIN").where("status", "=", "ACTIVE").where("id", "<>", id).executeTakeFirst();
+        if (u.role === "ADMIN" || u.role === "SUPER_ADMIN") {
+          const other = await trx
+            .selectFrom("users")
+            .select("id")
+            .where("role", "=", u.role)
+            .where("status", "=", "ACTIVE")
+            .where("id", "<>", id)
+            .executeTakeFirst();
           if (!other) return false;
         }
         await anonymiseUser(id, trx);

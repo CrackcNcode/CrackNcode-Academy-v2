@@ -9,11 +9,13 @@ import { Button, Textarea, cn, toast } from "@open-lms/ui";
 import { courseHref } from "@/components/course/course-card";
 import { Stars } from "@/components/course/stars";
 import { api } from "@/lib/api";
+import { formatNumber, pick, useLocale } from "@/lib/i18n";
 import { qk } from "@/lib/query-keys";
 import { useClassroom } from "./classroom-context";
 
 export function OverviewPanel({ content }: { content: ItemContent }) {
   const { slug, classroom } = useClassroom();
+  const { locale } = useLocale();
   const notesHtml = content.kind === "LECTURE" && content.lecture.lectureKind !== "ARTICLE" ? content.lecture.notesHtml : null;
   return (
     <div className="max-w-[720px] space-y-8" data-testid="classroom-overview-tab">
@@ -21,16 +23,16 @@ export function OverviewPanel({ content }: { content: ItemContent }) {
         <div className="lms-prose" dangerouslySetInnerHTML={{ __html: notesHtml }} />
       ) : (
         <p className="text-[14.5px] text-muted-foreground">
-          This lesson is part of {classroom.course.title}.{" "}
+          {pick(locale, `এই লেসনটি ${classroom.course.title} কোর্সের অংশ।`, `This lesson is part of ${classroom.course.title}.`)}{" "}
           <Link href={courseHref(slug)} className="font-medium text-link hover:underline">
-            Read about the course
+            {pick(locale, "কোর্স সম্পর্কে পড়ুন", "Read about the course")}
           </Link>
         </p>
       )}
       {notesHtml ? (
         <p className="text-[13.5px]">
           <Link href={courseHref(slug)} className="font-medium text-link hover:underline">
-            About this course
+            {pick(locale, "এই কোর্স সম্পর্কে", "About this course")}
           </Link>
         </p>
       ) : null}
@@ -41,6 +43,7 @@ export function OverviewPanel({ content }: { content: ItemContent }) {
 
 /** A quiet card to rate the course once the learner is eligible; editable later. */
 export function ReviewPrompt({ courseId }: { courseId: string }) {
+  const { locale } = useLocale();
   const q = useQuery({ queryKey: qk.reviewEligibility(courseId), queryFn: () => api().community.reviewEligibility(courseId), staleTime: 5 * 60_000, meta: { silent: true } });
   const [editing, setEditing] = useState(false);
   if (!q.data) return null;
@@ -49,12 +52,12 @@ export function ReviewPrompt({ courseId }: { courseId: string }) {
   if (e.mine && !editing) {
     return (
       <section className="border-t border-border pt-6" data-testid="review-mine">
-        <h3 className="font-display text-[17px] font-semibold">Your review</h3>
+        <h3 className="font-display text-[17px] font-semibold">{pick(locale, "আপনার রিভিউ", "Your review")}</h3>
         <div className="mt-2 flex items-center gap-3">
           <Stars value={e.mine.rating} size={16} />
-          <span className="sr-only">{e.mine.rating} out of 5</span>
+          <span className="sr-only">{pick(locale, `৫ এর মধ্যে ${formatNumber(e.mine.rating, "bn")}`, `${e.mine.rating} out of 5`)}</span>
           <Button variant="link" onClick={() => setEditing(true)}>
-            Edit
+            {pick(locale, "সম্পাদনা করুন", "Edit")}
           </Button>
         </div>
         {e.mine.body ? <p className="mt-2 whitespace-pre-wrap text-[14.5px] text-muted-foreground">{e.mine.body}</p> : null}
@@ -66,6 +69,7 @@ export function ReviewPrompt({ courseId }: { courseId: string }) {
 
 function ReviewForm({ courseId, eligibility, onDone }: { courseId: string; eligibility: ReviewEligibility; onDone: () => void }) {
   const qc = useQueryClient();
+  const { locale } = useLocale();
   const [rating, setRating] = useState(eligibility.mine?.rating ?? 0);
   const [hover, setHover] = useState(0);
   const [body, setBody] = useState(eligibility.mine?.body ?? "");
@@ -74,23 +78,27 @@ function ReviewForm({ courseId, eligibility, onDone }: { courseId: string; eligi
     onSuccess: (review) => {
       qc.setQueryData<ReviewEligibility>(qk.reviewEligibility(courseId), (old) => (old ? { ...old, canReview: false, reason: "ALREADY_REVIEWED", mine: review } : old));
       void qc.invalidateQueries({ queryKey: ["course-reviews"] });
-      toast.success({ title: eligibility.mine ? "Review updated" : "Thanks for the review" });
+      toast.success({ title: eligibility.mine ? pick(locale, "রিভিউ আপডেট হয়েছে", "Review updated") : pick(locale, "রিভিউ দেওয়ার জন্য ধন্যবাদ", "Thanks for the review") });
       onDone();
     },
   });
   const shown = hover || rating;
   return (
     <section className="border-t border-border pt-6" data-testid="review-prompt">
-      <h3 className="font-display text-[17px] font-semibold">{eligibility.mine ? "Edit your review" : "How is the course going?"}</h3>
-      <p className="mt-1 text-[13.5px] text-muted-foreground">Your rating helps other learners choose.</p>
-      <div role="radiogroup" aria-label="Rating" className="mt-3 flex items-center gap-1" onMouseLeave={() => setHover(0)}>
+      <h3 className="font-display text-[17px] font-semibold">
+        {eligibility.mine ? pick(locale, "আপনার রিভিউ সম্পাদনা করুন", "Edit your review") : pick(locale, "কোর্সটি কেমন লাগছে?", "How is the course going?")}
+      </h3>
+      <p className="mt-1 text-[13.5px] text-muted-foreground">
+        {pick(locale, "আপনার রেটিং অন্য শিক্ষার্থীদের সঠিক কোর্স বেছে নিতে সাহায্য করে।", "Your rating helps other learners choose.")}
+      </p>
+      <div role="radiogroup" aria-label={pick(locale, "রেটিং", "Rating")} className="mt-3 flex items-center gap-1" onMouseLeave={() => setHover(0)}>
         {[1, 2, 3, 4, 5].map((n) => (
           <button
             key={n}
             type="button"
             role="radio"
             aria-checked={rating === n}
-            aria-label={`${n} ${n === 1 ? "star" : "stars"}`}
+            aria-label={pick(locale, `${formatNumber(n, "bn")} স্টার`, `${n} ${n === 1 ? "star" : "stars"}`)}
             onMouseEnter={() => setHover(n)}
             onClick={() => setRating(n)}
             className="rounded-full p-0.5"
@@ -103,16 +111,16 @@ function ReviewForm({ courseId, eligibility, onDone }: { courseId: string; eligi
       {rating ? (
         <>
           <label htmlFor="review-body" className="sr-only">
-            Your review
+            {pick(locale, "আপনার রিভিউ", "Your review")}
           </label>
-          <Textarea id="review-body" className="mt-3" rows={4} value={body} maxLength={4000} onChange={(e) => setBody(e.target.value)} placeholder="What worked, and what could be better? (optional)" data-testid="review-body" />
+          <Textarea id="review-body" className="mt-3" rows={4} value={body} maxLength={4000} onChange={(e) => setBody(e.target.value)} placeholder={pick(locale, "কী ভালো লেগেছে, এবং কী আরও ভালো হতে পারে? (ঐচ্ছিক)", "What worked, and what could be better? (optional)")} data-testid="review-body" />
           <div className="mt-3 flex gap-2">
             <Button onClick={() => save.mutate()} loading={save.isPending} data-testid="review-save">
-              {eligibility.mine ? "Save review" : "Post review"}
+              {eligibility.mine ? pick(locale, "রিভিউ সংরক্ষণ করুন", "Save review") : pick(locale, "রিভিউ পোস্ট করুন", "Post review")}
             </Button>
             {eligibility.mine ? (
               <Button variant="ghost" onClick={onDone}>
-                Cancel
+                {pick(locale, "বাতিল", "Cancel")}
               </Button>
             ) : null}
           </div>

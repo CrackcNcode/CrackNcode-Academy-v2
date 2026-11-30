@@ -7,7 +7,7 @@ import {
 const base: LmsSettings = {
   academyName: "Northwind Academy",
   tagline: "Learn by building",
-  logoUploadId: null,
+  faviconUploadId: null,
   registration: "OPEN",
   supportEmail: null,
   currencies: { enabled: ["USD", "INR"], default: "USD" },

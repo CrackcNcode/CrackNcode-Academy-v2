@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { presetRange, rangeDays } from "@/lib/admin";
 import { saveBlob } from "@/lib/download";
 import { errorMessage } from "@/lib/errors";
+import { pick, useLocale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { qk } from "@/lib/query-keys";
 import { ErrorState } from "@/components/common/states";
@@ -18,11 +19,11 @@ import { AdminPage, AdminSection, Chart, DataTable, StatLine, useAdminSession, u
 
 type Preset = "7" | "30" | "90" | "custom";
 type Metric = "enrollments" | "signups" | "completions" | "orders";
-const METRICS: { value: Metric; label: string }[] = [
-  { value: "enrollments", label: "Enrollments" },
-  { value: "signups", label: "Sign-ups" },
-  { value: "completions", label: "Completions" },
-  { value: "orders", label: "Paid orders" },
+const METRICS: { value: Metric; label: string; labelBn: string }[] = [
+  { value: "enrollments", label: "Enrollments", labelBn: "এনরোলমেন্ট" },
+  { value: "signups", label: "Sign-ups", labelBn: "নিবন্ধন" },
+  { value: "completions", label: "Completions", labelBn: "সম্পন্ন" },
+  { value: "orders", label: "Paid orders", labelBn: "পরিশোধিত অর্ডার" },
 ];
 
 /** The range the URL asks for; a broken custom range falls back to the last 30 days. */
@@ -41,6 +42,7 @@ const n = (v: number) => new Intl.NumberFormat().format(v);
 
 export function AdminOverview() {
   const session = useAdminSession();
+  const { locale } = useLocale();
   const url = useUrlState();
   const range = resolveRange(url.get("range") || "30", url.get("from"), url.get("to"));
   const [metric, setMetric] = useState<Metric>("enrollments");
@@ -63,11 +65,17 @@ export function AdminOverview() {
 
   return (
     <AdminPage
-      title="Overview"
-      description={session.isInstructor ? "How your courses are doing." : s ? `All figures in ${s.range.timezone}.` : "How the academy is doing."}
+      title={pick(locale, "সারসংক্ষেপ", "Overview")}
+      description={
+        session.isInstructor
+          ? pick(locale, "আপনার কোর্সগুলোর অবস্থা।", "How your courses are doing.")
+          : s
+            ? pick(locale, `সব হিসাব ${s.range.timezone} টাইমজোন অনুযায়ী।`, `All figures in ${s.range.timezone}.`)
+            : pick(locale, "একাডেমির সামগ্রিক অবস্থা।", "How the academy is doing.")
+      }
       actions={
         <Button variant="outline" onClick={() => void exportCsv()} loading={exporting} data-testid="overview-export">
-          <Download /> Export CSV
+          <Download /> {pick(locale, "CSV এক্সপোর্ট", "Export CSV")}
         </Button>
       }
       filters={<RangePicker preset={range.preset} from={range.from} to={range.to} error={range.error} onChange={(p) => url.set(p)} />}
@@ -80,10 +88,23 @@ export function AdminOverview() {
           {dash ? <RoleDashboardSection dash={dash} /> : null}
           <StatLine loading={!s} size="lg" items={totalsItems(s)} testId="overview-totals" />
           <Revenue stats={s} />
-          <AdminSection title="Activity by day" id="activity">
-            <UnderlineTabs tabs={METRICS} value={metric} onChange={setMetric} label="Metric" size="sm" className="mb-4" />
+          <AdminSection title={pick(locale, "দৈনিক কার্যক্রম", "Activity by day")} id="activity">
+            <UnderlineTabs
+              tabs={METRICS.map((m) => ({ value: m.value, label: pick(locale, m.labelBn, m.label) }))}
+              value={metric}
+              onChange={setMetric}
+              label={pick(locale, "মেট্রিক", "Metric")}
+              size="sm"
+              className="mb-4"
+            />
             {s ? (
-              <Chart data={s.daily} series={[{ key: metric, label: METRICS.find((m) => m.value === metric)!.label }]} type={s.daily.length > 45 ? "line" : "bar"} title={`${METRICS.find((m) => m.value === metric)!.label} per day`} testId="overview-chart" />
+              <Chart
+                data={s.daily}
+                series={[{ key: metric, label: pick(locale, METRICS.find((m) => m.value === metric)!.labelBn, METRICS.find((m) => m.value === metric)!.label) }]}
+                type={s.daily.length > 45 ? "line" : "bar"}
+                title={pick(locale, `দৈনিক ${METRICS.find((m) => m.value === metric)!.labelBn}`, `${METRICS.find((m) => m.value === metric)!.label} per day`)}
+                testId="overview-chart"
+              />
             ) : (
               <div className="h-[240px] animate-shimmer rounded-md bg-muted" aria-hidden />
             )}

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { Award, X } from "lucide-react";
 import { Button, IconButton } from "@open-lms/ui";
+import { pick, useLocale } from "@/lib/i18n";
 
 /** A short confetti burst on a canvas, a few dozen particles, skipped with reduced motion. */
 export function ConfettiBurst() {
@@ -62,27 +63,34 @@ export function ConfettiBurst() {
 
 /** The calm moment when the course reaches 100%. */
 export function CompletionBanner({ courseTitle, serial, certificateEnabled, onDismiss }: { courseTitle: string; serial: string | null; certificateEnabled: boolean; onDismiss: () => void }) {
+  const { locale } = useLocale();
   return (
     <div role="status" className="animate-rise border-b border-border bg-success-soft text-success-soft-foreground" data-testid="classroom-complete-banner">
       <ConfettiBurst />
       <div className="mx-auto flex max-w-[1100px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
         <Award className="size-5 shrink-0" aria-hidden />
         <p className="min-w-0 flex-1 text-[14.5px]">
-          <span className="font-semibold">You finished {courseTitle}.</span>{" "}
-          {serial ? "Your certificate is ready." : certificateEnabled ? "Your certificate is being prepared." : "Every lesson is complete."}
+          <span className="font-semibold">
+            {pick(locale, `আপনি ${courseTitle} সম্পন্ন করেছেন।`, `You finished ${courseTitle}.`)}
+          </span>{" "}
+          {serial
+            ? pick(locale, "আপনার সার্টিফিকেট প্রস্তুত।", "Your certificate is ready.")
+            : certificateEnabled
+              ? pick(locale, "আপনার সার্টিফিকেট তৈরি হচ্ছে।", "Your certificate is being prepared.")
+              : pick(locale, "প্রতিটি লেসন সম্পন্ন হয়েছে।", "Every lesson is complete.")}
         </p>
         {serial ? (
           <Button asChild size="sm" variant="primary">
             <Link href={`/verify/${encodeURIComponent(serial)}`} data-testid="classroom-certificate-link">
-              View certificate
+              {pick(locale, "সার্টিফিকেট দেখুন", "View certificate")}
             </Link>
           </Button>
         ) : certificateEnabled ? (
           <Button asChild size="sm" variant="outline">
-            <Link href="/my-learning?tab=certificates">My certificates</Link>
+            <Link href="/my-learning?tab=certificates">{pick(locale, "আমার সার্টিফিকেট", "My certificates")}</Link>
           </Button>
         ) : null}
-        <IconButton label="Dismiss" size="sm" onClick={onDismiss}>
+        <IconButton label={pick(locale, "বন্ধ করুন", "Dismiss")} size="sm" onClick={onDismiss}>
           <X />
         </IconButton>
       </div>

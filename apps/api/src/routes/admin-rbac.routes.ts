@@ -30,6 +30,10 @@ router.post("/rbac/users", authenticate, ctrl.createUser);
 router.put("/rbac/users/:id/roles", authenticate, ctrl.setUserRoles);
 router.post("/rbac/users/:id/status", authenticate, ctrl.updateUserStatus);
 
+// Secure User Impersonation ("View as User") & History
+router.post("/impersonate/start", authenticate, ctrl.startImpersonation);
+router.get("/impersonation-history", authenticate, ctrl.impersonationHistory);
+
 // Departments & Employees
 router.get("/org/departments", authenticate, ctrl.listDepartments);
 router.post("/org/departments", authenticate, ctrl.createDepartment);

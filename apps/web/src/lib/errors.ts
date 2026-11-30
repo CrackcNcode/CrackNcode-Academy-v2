@@ -1,7 +1,8 @@
 import { isApiError } from "@open-lms/api-client";
+import { getActiveLocale, type Locale } from "./i18n";
 
-/** Human copy for the API's stable error codes. Unknown codes fall back to the server message. */
-const COPY: Record<string, string> = {
+/** Human copy for the API's stable error codes (English). Unknown codes fall back to the server message. */
+const COPY_EN: Record<string, string> = {
   NETWORK_ERROR: "We could not reach the server. Check your connection and try again.",
   SERVER_ERROR: "Something went wrong on our side. Try again in a moment.",
   BAD_GATEWAY: "The service is restarting. Try again in a moment.",
@@ -114,7 +115,6 @@ const COPY: Record<string, string> = {
   FORBIDDEN_AREA: "Your role does not include this area.",
   CURRENCY_NOT_ENABLED: "Enable that currency first.",
   CERTIFICATE_NAME_INVALID: "Use your name as it should appear on certificates.",
-  // Authoring, grading, moderation (admin authoring build)
   INVALID_SLUG: "Use lowercase letters, digits and single hyphens in the address.",
   COURSE_CREATE_FORBIDDEN: "Only instructors and administrators can create courses.",
   COURSE_ROLE_REQUIRED: "Only the course owner or an administrator can do that.",
@@ -139,23 +139,174 @@ const COPY: Record<string, string> = {
   AI_FAILED: "The AI could not finish that. Try again, or do it by hand.",
 };
 
-export function errorCopy(code: string | undefined, fallback?: string): string {
-  if (code && COPY[code]) return COPY[code];
-  return fallback || "Something went wrong. Try again.";
+/** Bangla copy for the API's stable error codes. */
+const COPY_BN: Record<string, string> = {
+  NETWORK_ERROR: "সার্ভারের সাথে সংযোগ করা যায়নি। আপনার ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
+  SERVER_ERROR: "আমাদের দিকে কোনো সমস্যা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।",
+  BAD_GATEWAY: "সার্ভিস পুনরায় চালু হচ্ছে। কিছুক্ষণ পর আবার চেষ্টা করুন।",
+  SERVICE_UNAVAILABLE: "সার্ভিসটি সাময়িকভাবে অনুপলব্ধ। কিছুক্ষণ পর আবার চেষ্টা করুন।",
+  GATEWAY_TIMEOUT: "সার্ভার উত্তর দিতে বেশি সময় নিয়েছে। আবার চেষ্টা করুন।",
+  RATE_LIMITED: "আপনি খুব দ্রুত চেষ্টা করছেন। কিছুক্ষণ অপেক্ষা করে আবার চেষ্টা করুন।",
+  UNAUTHENTICATED: "চালিয়ে যেতে সাইন ইন করুন।",
+  TOKEN_INVALID: "এই লিঙ্কটি অবৈধ বা মেয়াদোত্তীর্ণ।",
+  SESSION_EXPIRED: "আপনার সেশনের মেয়াদ শেষ হয়েছে। আবার সাইন ইন করুন।",
+  FORBIDDEN: "এই কাজটি করার অনুমতি আপনার নেই।",
+  NOT_FOUND: "তথ্যটি খুঁজে পাওয়া যায়নি। এটি মুছে ফেলা হয়ে থাকতে পারে অথবা আপনার অ্যাক্সেস নেই।",
+  VALIDATION_FAILED: "কিছু ঘর সঠিকভাবে পূরণ করা প্রয়োজন।",
+  INVALID_CREDENTIALS: "ইমেইল, ইউজারনেম বা পাসওয়ার্ড সঠিক নয়।",
+  INVALID_TOTP: "কোডটি কাজ করেনি। আপনার অথেন্টিকেটর অ্যাপ পরীক্ষা করে আবার চেষ্টা করুন।",
+  ACCOUNT_BANNED: "এই অ্যাকাউন্টটি নিষিদ্ধ করা হয়েছে।",
+  ACCOUNT_DEACTIVATED: "এই অ্যাকাউন্টটি নিষ্ক্রিয় করা হয়েছে।",
+  EMAIL_NOT_VERIFIED: "প্রথমে আপনার ইমেইল ঠিকানা যাচাই করুন। ইনবক্সে পাঠানো লিঙ্কটি দেখুন।",
+  EMAIL_TAKEN: "এই ইমেইল দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট রয়েছে।",
+  USERNAME_TAKEN: "এই ইউজারনেমটি ব্যবহৃত হয়েছে। অন্য একটি চেষ্টা করুন।",
+  WEAK_PASSWORD: "আরও শক্তিশালী পাসওয়ার্ড দিন: কমপক্ষে ১০ অক্ষর এবং সাধারণ পাসওয়ার্ড নয়।",
+  REGISTRATION_CLOSED: "নতুন নিবন্ধন এখন বন্ধ রয়েছে।",
+  USERNAME_RESERVED: "এই ইউজারনেমটি সংরক্ষিত। অন্য একটি চেষ্টা করুন।",
+  MEDIA_INVALID: "এই ফাইলটি ব্যবহার করা যায়নি। অন্য একটি চেষ্টা করুন।",
+  MEDIA_NOT_READY: "আপনার আপলোড এখনও প্রক্রিয়াধীন। কিছুক্ষণ পর আবার চেষ্টা করুন।",
+  MEDIA_IN_USE: "এই ফাইলটি ইতিমধ্যে অন্য কোথাও সংযুক্ত রয়েছে।",
+  PAYLOAD_TOO_LARGE: "ফাইলটি অনেক বড়।",
+  LAST_ADMIN: "আপনিই শেষ অ্যাডমিনিস্ট্রেটর। আগে অন্য কাউকে অ্যাডমিন করুন।",
+  ACCOUNT_RESTRICTED: "আপনার অ্যাকাউন্ট সীমিত করা হয়েছে, তাই আপনি শেখা চালিয়ে যেতে পারবেন কিন্তু এখন রিভিউ বা প্রশ্ন পোস্ট করতে পারবেন না।",
+  SIGN_IN_REQUIRED: "চালিয়ে যেতে সাইন ইন করুন।",
+  COURSE_ACCESS_REQUIRED: "প্রথমে এই কোর্সে আপনার অ্যাক্সেস থাকতে হবে।",
+  NOT_FREE: "এই কোর্সটি ফ্রি নয়। কোর্স পেজ থেকে এনরোল করার উপায় বেছে নিন।",
+  STAFF_PREVIEW: "আপনি কোর্স স্টাফ হিসেবে দেখছেন, তাই অগ্রগতি সংরক্ষিত হচ্ছে না।",
+  ITEM_COMPLETES_ITSELF: "এই লেসনটি শেষ করলে স্বয়ংক্রিয়ভাবে সম্পন্ন হবে।",
+  VIDEO_NOT_READY: "ভিডিওটি এখনও প্রক্রিয়াধীন। কয়েক মিনিট পর আবার চেষ্টা করুন।",
+  VIDEO_NOT_FOUND: "এই ভিডিওটি পাওয়া যায়নি।",
+  VIDEO_NOT_CONFIGURED: "এই একাডেমিতে ভিডিও প্লেব্যাক এখনও সেটআপ করা হয়নি।",
+  VIDEO_SERVICE_UNAVAILABLE: "ভিডিও সার্ভিসে পৌঁছানো যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।",
+  VIDEO_SERVICE_ERROR: "ভিডিওটি চালু করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।",
+  NO_ATTEMPTS_LEFT: "এই কুইজের সবগুলো প্রচেষ্টা শেষ হয়েছে।",
+  ATTEMPT_CLOSED: "এই প্রচেষ্টাটি ইতিমধ্যে জমা দেওয়া হয়েছে।",
+  ATTEMPT_OVERDUE: "এই প্রচেষ্টার সময় শেষ হয়ে গেছে।",
+  SUBMISSION_PENDING: "আপনার সর্বশেষ জমা দেওয়া কাজটি এখনও পর্যালোচনার অপেক্ষায় আছে।",
+  ALREADY_APPROVED: "এই অ্যাসাইনমেন্টটি ইতিমধ্যে অনুমোদিত হয়েছে।",
+  PAST_DUE: "জমা দেওয়ার সময়সীমা শেষ হয়েছে এবং বিলম্বিত জমা গ্রহণ করা হচ্ছে না।",
+  ALREADY_REVIEWED: "কেউ ইতিমধ্যে এই জমা দেওয়া কাজটি পর্যালোচনা করেছেন।",
+  BELOW_PASS_MARK: "নম্বর পাসের ন্যূনতম মানের নিচে, তাই অনুমোদন করা যাচ্ছে না।",
+  CERTIFICATE_RENDERING: "আপনার সার্টিফিকেট তৈরি হচ্ছে। এক মিনিট পর আবার চেষ্টা করুন।",
+  PREVIEW: "এটি একটি ফ্রি প্রিভিউ। অগ্রগতি সংরক্ষণ করতে এনরোল করুন।",
+  AT_SECONDS_VIDEO_ONLY: "শুধুমাত্র ভিডিওর নোট নির্দিষ্ট সময়ে পিন করা যায়।",
+  SUBMISSION_EMPTY: "জমা দেওয়ার আগে কিছু কাজ যোগ করুন: লেখা, লিঙ্ক বা ফাইল।",
+  NO_SUBMISSION_TYPE: "এই অ্যাসাইনমেন্টে এখনও জমা নেওয়া হচ্ছে না।",
+  ATTEMPT_CONFLICT: "অন্য একটি ট্যাবে এই কুইজটি পরিবর্তিত হয়েছে। চালিয়ে যেতে রিলোড করুন।",
+  QUIZ_EMPTY: "এই কুইজে এখনও কোনো প্রশ্ন নেই।",
+  NOTHING_TO_RESUME: "এখনও পুনরায় শুরু করার কিছু নেই। প্রথম লেসন থেকে শুরু করুন।",
+  ITEM_NOT_FOUND: "এই লেসনটি পাওয়া যাচ্ছে না। এটি মুছে ফেলা হয়ে থাকতে পারে।",
+  ENROLLMENT_NOT_ACTIVE: "এই কোর্সে আপনার অ্যাক্সেসের মেয়াদ শেষ হয়েছে।",
+  NOT_ENROLLED: "প্রথমে এই কোর্সে এনরোল করুন।",
+  TOO_EARLY: "রিভিউ দেওয়ার আগে কোর্সটি আরও কিছুটা শিখুন।",
+  CANNOT_REPORT_OWN: "আপনি নিজের পোস্টে রিপোর্ট করতে পারবেন না।",
+  CERTIFICATE_REVOKED: "এই সার্টিফিকেটটি বাতিল করা হয়েছে।",
+  CERTIFICATE_NOT_FOUND: "এই নম্বরের কোনো সার্টিফিকেট খুঁজে পাওয়া যায়নি।",
+  COUPON_INVALID: "এই ক্রয়ের জন্য ওই কুপনটি ব্যবহার করা যাবে না।",
+  CHECKOUT_IN_PROGRESS: "অন্য একটি চেকআউট ইতিমধ্যে খোলা আছে। সেটি শেষ বা বন্ধ করে আবার চেষ্টা করুন।",
+  CHECKOUT_CLOSED: "এই চেকআউটটি বন্ধ হয়ে গেছে। আবার শুরু করুন।",
+  CHECKOUT_EXPIRED: "এই চেকআউটের সময় শেষ হয়েছে। আবার শুরু করুন।",
+  CHECKOUT_FAILED: "অর্ডারটি সম্পন্ন করা যায়নি। আপনার কাছ থেকে কোনো টাকা কাটা হয়নি।",
+  CURRENCY_NOT_PAYABLE: "এই মুদ্রায় পেমেন্ট এখন উপলব্ধ নয়। অন্য একটি মুদ্রা বেছে নিন।",
+  CURRENCY_NOT_SUPPORTED: "এখানে এই মুদ্রায় পেমেন্ট গ্রহণ করা হয় না। অন্য একটি মুদ্রা বেছে নিন।",
+  PRICE_NOT_AVAILABLE: "এটি ওই মুদ্রায় বিক্রি হয় না। অন্য একটি মুদ্রা বেছে নিন।",
+  NOT_FOR_SALE: "এটি বিক্রয়ের জন্য নয়। কীভাবে পাবেন তা জানতে এর পেজ দেখুন।",
+  INTERVAL_REQUIRED: "মাসিক বা বার্ষিক বিলিং বেছে নিন।",
+  PAYMENT_NOT_VERIFIED: "আমরা ওই পেমেন্টটি যাচাই করতে পারিনি। টাকা কাটা হয়ে থাকলে স্বয়ংক্রিয়ভাবে রিফান্ড বা সমন্বয় করা হবে।",
+  INVOICE_RENDERING: "আপনার ইনভয়েস তৈরি হচ্ছে। এক মিনিট পর আবার চেষ্টা করুন।",
+  ALREADY_OWNED: "এই অর্ডারের সবকিছুতে আপনার ইতিমধ্যেই অ্যাক্সেস রয়েছে।",
+  SUBSCRIPTION_EXISTS: "আপনার ইতিমধ্যেই একটি সাবস্ক্রিপশন রয়েছে। আপনার অ্যাকাউন্ট থেকে তা পরিচালনা করুন।",
+  SUBSCRIPTION_ACTIVE: "অ্যাকাউন্ট মুছে ফেলার আগে আপনার সাবস্ক্রিপশন বাতিল করুন।",
+  CURRENCY_NOT_OFFERED: "এই মুদ্রাটি অফার করা হয় না।",
+  PAYMENT_NOT_CONFIGURED: "এই মুদ্রার জন্য এখনও পেমেন্ট সেটআপ করা হয়নি।",
+  ORDER_NOT_PENDING: "এই অর্ডারটি আর পেমেন্টের অপেক্ষায় নেই।",
+  REFUND_EXCEEDS: "রিফান্ড করার অবশিষ্ট পরিমাণের চেয়ে এটি বেশি।",
+  NOT_REFUNDABLE: "এই অর্ডারটি রিফান্ড করা যাবে না। শুধুমাত্র পরিশোধিত এবং অবশিষ্ট অর্থ থাকা অর্ডার রিফান্ড করা যায়।",
+  GATEWAY_ERROR: "পেমেন্ট প্রোভাইডার অনুরোধটি গ্রহণ করেনি। আবার চেষ্টা করুন অথবা প্রোভাইডারের ড্যাশবোর্ড দেখুন।",
+  FORBIDDEN_ROLE: "শুধুমাত্র ফিন্যান্স স্টাফ এবং অ্যাডমিনিস্ট্রেটররা এটি করতে পারবেন।",
+  SUBSCRIPTION_NOT_ACTIVE: "এই সাবস্ক্রিপশনটি আর সক্রিয় নেই। বর্তমান অবস্থা দেখতে রিফ্রেশ করুন।",
+  DUPLICATE_PRICE: "প্রতি মুদ্রা ও বিলিং মেয়াদের জন্য একটি মূল্য ব্যবহার করুন।",
+  BUNDLE_EMPTY: "বান্ডেলটি সক্রিয় করার আগে কমপক্ষে একটি কোর্স যোগ করুন।",
+  UNKNOWN_COURSE: "নির্বাচিত কোর্সগুলোর একটি আর নেই। সেটি সরিয়ে আবার সংরক্ষণ করুন।",
+  UNKNOWN_TARGET: "নির্বাচিত আইটেমগুলোর একটি আর নেই। সেটি সরিয়ে আবার সংরক্ষণ করুন।",
+  SLUG_TAKEN: "এই স্লাগটি ব্যবহৃত হয়েছে। অন্য একটি চেষ্টা করুন।",
+  COUPON_CODE_TAKEN: "এই কোডের একটি কুপন ইতিমধ্যেই রয়েছে। অন্য কোড দিন।",
+  BELOW_REDEMPTIONS: "ইতিমধ্যে যতবার ব্যবহৃত হয়েছে তার চেয়ে সীমা কম হতে পারে না।",
+  RANGE_TOO_LARGE: "একবারে সর্বোচ্চ ৪০০ দিনের তথ্য এক্সপোর্ট করা যাবে।",
+  PUBLISH_BLOCKED: "প্রকাশ করার আগে চেকলিস্ট সম্পন্ন করুন।",
+  COURSE_IN_USE: "এই কোর্সে শিক্ষার্থীরা এনরোল করা আছে, তাই এটি আর্কাইভ করা যাবে কিন্তু মুছে ফেলা যাবে না।",
+  PRICE_ZERO: "শূন্যের বেশি মূল্য নির্ধারণ করুন অথবা কোর্সটি ফ্রি করুন।",
+  NOT_STAFF_ROLE: "শুধুমাত্র ইন্সট্রাক্টর এবং স্টাফদের কোর্স টিমে যোগ করা যাবে।",
+  AI_UNAVAILABLE: "এই একাডেমিতে AI সহায়তা সেটআপ করা নেই।",
+  URL_INVALID: "একটি বৈধ http বা https লিঙ্ক দিন।",
+  SELF_ACTION: "আপনি নিজের অ্যাকাউন্টে এটি করতে পারবেন না।",
+  TARGET_PROTECTED: "এই অ্যাকাউন্টটি আপনার সমান বা উচ্চতর পদের স্টাফের। একজন অ্যাডমিনিস্ট্রেটরকে বলুন।",
+  ALREADY_ERASED: "এই অ্যাকাউন্টটি ইতিমধ্যেই মুছে ফেলা হয়েছে।",
+  CANNOT_CHANGE_OWN_ROLE: "আপনি নিজের রোল পরিবর্তন করতে পারবেন না। অন্য একজন অ্যাডমিনিস্ট্রেটরকে বলুন।",
+  USER_INACTIVE: "নিষিদ্ধ বা মুছে ফেলা অ্যাকাউন্টকে স্টাফ রোল দেওয়া যাবে না।",
+  INVALID_STATUS: "অ্যাকাউন্টটি আর সেই অবস্থায় নেই। বর্তমান অবস্থা দেখতে রিফ্রেশ করুন।",
+  ENROLLMENT_SUBSCRIPTION: "সাবস্ক্রিপশনের মাধ্যমে পাওয়া অ্যাক্সেস সাবস্ক্রিপশনের সাথেই শেষ হয়, তাই এখানে পরিবর্তন করা যাবে না।",
+  VALID_UNTIL_PAST: "ভবিষ্যতের একটি শেষ তারিখ বেছে নিন।",
+  CERTIFICATE_NOT_REVOKED: "এই সার্টিফিকেটটি বাতিল করা হয়নি।",
+  RANGE_INVALID: "শুরুর তারিখ শেষ তারিখের আগে বা সমান রাখুন।",
+  RANGE_TOO_LONG: "সর্বোচ্চ ৩৬৬ দিনের পরিসর নির্বাচন করা যাবে।",
+  FORBIDDEN_AREA: "আপনার রোলে এই অংশের অনুমতি নেই।",
+  CURRENCY_NOT_ENABLED: "প্রথমে ওই মুদ্রাটি সক্রিয় করুন।",
+  CERTIFICATE_NAME_INVALID: "সার্টিফিকেটে যেমন দেখাতে চান সেই নামটি দিন।",
+  INVALID_SLUG: "ঠিকানায় ছোট হাতের অক্ষর, সংখ্যা এবং একক হাইফেন ব্যবহার করুন।",
+  COURSE_CREATE_FORBIDDEN: "শুধুমাত্র ইন্সট্রাক্টর এবং অ্যাডমিনিস্ট্রেটররা কোর্স তৈরি করতে পারবেন।",
+  COURSE_ROLE_REQUIRED: "শুধুমাত্র কোর্সের মালিক বা অ্যাডমিনিস্ট্রেটর এটি করতে পারবেন।",
+  OWNER_REQUIRED: "একটি কোর্সে কমপক্ষে একজন মালিক থাকা প্রয়োজন।",
+  DUPLICATE_STAFF: "একজন সদস্য টিমে দুইবার রয়েছেন। অতিরিক্তটি সরান।",
+  COMPARE_AT_TOO_LOW: "তুলনামূলক মূল্য মূল মূল্যের চেয়ে বেশি হতে হবে।",
+  DUPLICATE_CURRENCY: "প্রতিটি মুদ্রার জন্য একটি করে মূল্য থাকতে পারে।",
+  SUBSCRIPTION_ONLY_INCLUDED: "শুধুমাত্র সাবস্ক্রিপশন কোর্সগুলো সবসময় সাবস্ক্রিপশনে অন্তর্ভুক্ত থাকে।",
+  PREVIEW_LECTURES_ONLY: "শুধুমাত্র লেকচারগুলো ফ্রি প্রিভিউ হতে পারে।",
+  TOO_MANY_SECTIONS: "এই কোর্সে সর্বোচ্চ সংখ্যক সেকশন হয়ে গেছে।",
+  TOO_MANY_ITEMS: "এই সেকশনে সর্বোচ্চ সংখ্যক আইটেম হয়ে গেছে।",
+  TOO_MANY_RESOURCES: "এই লেকচারে সর্বোচ্চ সংখ্যক রিসোর্স হয়ে গেছে।",
+  TOO_MANY_CATEGORIES: "সর্বোচ্চ ১০টি ক্যাটাগরি নির্বাচন করুন।",
+  RESOURCE_SOURCE: "একটি ফাইল অথবা লিঙ্ক সংযুক্ত করুন, দুটি একসাথে নয়।",
+  INVALID_URL: "একটি https:// লিঙ্ক ব্যবহার করুন।",
+  DRAW_COUNT_REQUIRED: "র‍্যান্ডম কুইজে কতগুলো প্রশ্ন আসবে তা উল্লেখ করুন।",
+  NOT_FIXED_QUIZ: "শুধুমাত্র নির্দিষ্ট কুইজে প্রশ্ন তালিকা থাকে। আগে কুইজটিকে নির্দিষ্ট তালিকায় পরিবর্তন করুন।",
+  INVALID_RUBRIC: "রুব্রিক পরীক্ষা করুন: প্রতিটি মানদণ্ডের নাম ও নম্বর থাকা প্রয়োজন।",
+  PASS_POINTS_TOO_HIGH: "পাস নম্বর রুব্রিকের সর্বোচ্চ নম্বরের চেয়ে বেশি।",
+  REORDER_MISMATCH: "আপনি সাজানোর সময় তালিকাটি পরিবর্তিত হয়েছে। রিলোড করে আবার চেষ্টা করুন।",
+  ALREADY_RESOLVED: "কেউ ইতিমধ্যেই এই রিপোর্টটি সমাধান করেছেন।",
+  AI_FAILED: "AI এটি সম্পন্ন করতে পারেনি। আবার চেষ্টা করুন অথবা নিজে করুন।",
+};
+
+export function errorCopy(code: string | undefined, fallback?: string, locale?: Locale): string {
+  const activeLocale = locale ?? getActiveLocale();
+  const dict = activeLocale === "bn" ? COPY_BN : COPY_EN;
+  if (code && dict[code]) return dict[code];
+  if (code && COPY_EN[code]) return COPY_EN[code];
+  return (
+    fallback ||
+    (activeLocale === "bn"
+      ? "কিছু ভুল হয়েছে। আবার চেষ্টা করুন।"
+      : "Something went wrong. Try again.")
+  );
 }
 
 /** The best human message for any thrown value. */
-export function errorMessage(e: unknown): string {
+export function errorMessage(e: unknown, locale?: Locale): string {
+  const activeLocale = locale ?? getActiveLocale();
   if (isApiError(e)) {
     // Validation messages from the server are already field-specific and readable.
     if (e.code === "VALIDATION_FAILED") {
+      const prefix =
+        activeLocale === "bn" ? COPY_BN.VALIDATION_FAILED : COPY_EN.VALIDATION_FAILED;
       const first = Object.values(e.fieldErrors)[0];
-      return first ? `${COPY.VALIDATION_FAILED} ${capitalise(first)}.` : COPY.VALIDATION_FAILED!;
+      return first ? `${prefix} ${capitalise(first)}.` : prefix!;
     }
-    return errorCopy(e.code, e.message);
+    return errorCopy(e.code, e.message, activeLocale);
   }
-  if (e instanceof Error && e.name === "AbortError") return "Cancelled.";
-  return errorCopy(undefined);
+  if (e instanceof Error && e.name === "AbortError") {
+    return activeLocale === "bn" ? "বাতিল করা হয়েছে।" : "Cancelled.";
+  }
+  return errorCopy(undefined, undefined, activeLocale);
 }
 
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/\.$/, "");

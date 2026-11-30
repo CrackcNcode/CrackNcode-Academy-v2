@@ -1,36 +1,30 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronRight, Eye } from "lucide-react";
+import { BookOpen, Eye, Home, MessageSquare, Star, Users } from "lucide-react";
 import type { CourseDetail, CurriculumItemPublic } from "@open-lms/types";
-import { Skeleton, SkeletonText } from "@open-lms/ui";
+import { Skeleton, SkeletonText, cn } from "@open-lms/ui";
 import { ErrorState, NotFoundState } from "@/components/common/states";
-import { UnderlineTabs } from "@/components/common/underline-tabs";
-import { UserAvatar, instructorHref, userTagline } from "@/components/common/user-bits";
 import { FullWidth } from "@/components/shell/layouts";
 import { isApiError } from "@open-lms/api-client";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { catalogHref } from "@/lib/catalog-filters";
 import { useDisplayCurrency } from "@/lib/currency";
-import { formatDuration, languageName, levelLabel } from "@/lib/duration";
 import { useSaveCourse } from "@/lib/hooks/use-save-course";
+import { pick, useLocale } from "@/lib/i18n";
 import { qk } from "@/lib/query-keys";
+import { useQuery } from "@tanstack/react-query";
+import { CourseHero } from "./course-hero";
+import { CourseInstructors } from "./course-instructors";
+import { CourseOverview, RelatedCourses } from "./course-overview";
+import { CourseQa } from "./course-qa";
 import { CourseReviews } from "./course-reviews";
 import { Curriculum } from "./curriculum";
 import { PreviewDialog } from "./preview-dialog";
 import { PurchaseBar, PurchaseCard } from "./purchase-card";
-import { RatingLine } from "./stars";
 
-const SECTIONS = [
-  { value: "overview", label: "Overview" },
-  { value: "curriculum", label: "Curriculum" },
-  { value: "instructors", label: "Instructors" },
-  { value: "reviews", label: "Reviews" },
-] as const;
-type SectionId = (typeof SECTIONS)[number]["value"];
+const SECTION_IDS = ["overview", "curriculum", "instructors", "reviews", "qa"] as const;
+type SectionId = (typeof SECTION_IDS)[number];
 
 /** Highlights the section nearest the top of the viewport (below the sticky strip). */
 function useScrollSpy(ids: readonly string[], enabled: boolean): [string, (id: string) => void] {
@@ -50,15 +44,23 @@ function useScrollSpy(ids: readonly string[], enabled: boolean): [string, (id: s
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, [ids, enabled]);
+
   const go = (id: string) => {
     setActive(id);
-    document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", `#${id}`);
+    }
+    document.getElementById(id)?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      block: "start",
+    });
   };
   return [active, go];
 }
 
 export function CoursePage({ slug }: { slug: string }) {
   const { status } = useAuth();
+  const { locale } = useLocale();
   const { currency, ready } = useDisplayCurrency();
   const q = useQuery({
     queryKey: qk.course(slug, currency),
@@ -67,114 +69,135 @@ export function CoursePage({ slug }: { slug: string }) {
   });
   const [preview, setPreview] = useState<CurriculumItemPublic | null>(null);
   const { toggle } = useSaveCourse();
-  const ids = SECTIONS.map((s) => s.value);
-  const [active, go] = useScrollSpy(ids, !!q.data);
+  const [active, go] = useScrollSpy(SECTION_IDS, !!q.data);
 
   if (q.isError) {
     return (
       <main id="main" className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6">
-        {isApiError(q.error) && q.error.status === 404 ? <NotFoundState title="This course is not available" description="It may have been unpublished, or the link may be wrong." /> : <ErrorState error={q.error} onRetry={() => void q.refetch()} />}
+        {isApiError(q.error) && q.error.status === 404 ? (
+          <NotFoundState
+            title={pick(locale, "এই কোর্সটি পাওয়া যায়নি", "This course is not available")}
+            description={pick(locale, "এটি অপ্রকাশিত হতে পারে অথবা লিঙ্কটি ভুল হতে পারে।", "It may have been unpublished, or the link may be wrong.")}
+          />
+        ) : (
+          <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+        )}
       </main>
     );
   }
   if (!q.data) return <CoursePageSkeleton />;
   const c = q.data;
   const onSave = c.viewer ? () => toggle(c) : undefined;
+  const firstPreview = c.sections.flatMap((s) => s.items).find((i) => i.isPreview) ?? null;
+
+  const tabs: { value: SectionId; label: string; icon: typeof Home; count?: number }[] = [
+    { value: "overview", label: pick(locale, "সারসংক্ষেপ", "Overview"), icon: Home },
+    { value: "curriculum", label: pick(locale, "পাঠ্যক্রম", "Curriculum"), icon: BookOpen, count: c.itemCount || undefined },
+    {
+      value: "instructors",
+      label: c.instructors.length === 1 ? pick(locale, "ইন্সট্রাক্টর", "Instructor") : pick(locale, "ইন্সট্রাক্টরগণ", "Instructors"),
+      icon: Users,
+      count: c.instructors.length || undefined,
+    },
+    { value: "reviews", label: pick(locale, "রিভিউ", "Reviews"), icon: Star, count: c.rating?.count || undefined },
+    { value: "qa", label: pick(locale, "প্রশ্নোত্তর", "Q&A"), icon: MessageSquare },
+  ];
 
   return (
     <FullWidth className="pb-28 lg:pb-16">
       <div className="relative">
         {c.access.state === "STAFF" ? <StaffBanner course={c} /> : null}
-        <Hero course={c} />
+        <CourseHero course={c} previewItem={firstPreview} onPreview={setPreview} />
 
-        <div className="sticky top-header z-30 border-b border-border bg-background/90 backdrop-blur-md">
-          <div className="mx-auto max-w-[1200px] px-4 pt-3 sm:px-6">
-            <div className="lg:pr-[400px]">
-              <UnderlineTabs<SectionId> label="Course sections" tabs={[...SECTIONS]} value={active as SectionId} onChange={go} className="border-b-0" />
+        <div className="sticky top-header z-30 border-b border-border bg-background/95 backdrop-blur-md">
+          <div className="mx-auto max-w-[1200px] px-4 py-2.5 sm:px-6">
+            <div className="lg:pr-[396px]">
+              <nav aria-label="Course sections" className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
+                {tabs.map((t) => {
+                  const Icon = t.icon;
+                  const isActive = active === t.value;
+                  return (
+                    <button
+                      key={t.value}
+                      type="button"
+                      onClick={() => go(t.value)}
+                      aria-current={isActive ? "page" : undefined}
+                      className={cn(
+                        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        isActive
+                          ? "bg-primary text-primary-foreground shadow-sm"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                      )}
+                    >
+                      <Icon className="size-3.5" aria-hidden />
+                      <span>{t.label}</span>
+                      {t.count !== undefined ? (
+                        <span
+                          className={cn(
+                            "rounded-full px-1.5 py-0.5 text-[11px] tabular-nums leading-none",
+                            isActive ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground",
+                          )}
+                        >
+                          {t.count}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </nav>
             </div>
           </div>
         </div>
 
         <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
-          <div className="space-y-14 pt-10 lg:pr-[400px]">
+          <div className="space-y-12 pt-8 lg:pr-[396px]">
             <section id="overview" className="scroll-mt-[calc(var(--header-height)+64px)]" aria-labelledby="overview-title">
               <h2 id="overview-title" className="sr-only">
-                Overview
+                {pick(locale, "সারসংক্ষেপ", "Overview")}
               </h2>
-              {c.outcomes.length ? (
-                <div className="mb-10">
-                  <h3 className="font-display text-[22px] font-semibold tracking-[-0.01em]">What you will learn</h3>
-                  <ul className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2" data-testid="course-outcomes">
-                    {c.outcomes.map((o) => (
-                      <li key={o} className="flex gap-2.5 text-[14.5px] leading-relaxed">
-                        <Check className="mt-1 size-4 shrink-0 text-primary" aria-hidden />
-                        {o}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              {c.descriptionHtml ? (
-                <div>
-                  <h3 className="font-display text-[22px] font-semibold tracking-[-0.01em]">About this course</h3>
-                  {/* Sanitized on the server (renderAuthored). */}
-                  <div className="lms-prose mt-4" dangerouslySetInnerHTML={{ __html: c.descriptionHtml }} />
-                </div>
-              ) : null}
-              {c.prerequisites.length ? (
-                <div className="mt-10">
-                  <h3 className="font-display text-[22px] font-semibold tracking-[-0.01em]">Before you start</h3>
-                  <ul className="mt-3 divide-y divide-border border-y border-border">
-                    {c.prerequisites.map((p) => (
-                      <li key={p} className="py-3 text-[14.5px]">
-                        {p}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
+              <CourseOverview course={c} />
             </section>
 
             <section id="curriculum" className="scroll-mt-[calc(var(--header-height)+64px)]" aria-labelledby="curriculum-title">
-              <h2 id="curriculum-title" className="mb-4 font-display text-[26px] font-semibold tracking-[-0.02em]">
-                Curriculum
+              <h2 id="curriculum-title" className="mb-4 flex items-center gap-2 font-display text-[22px] font-semibold tracking-[-0.02em] text-foreground">
+                <BookOpen className="size-5 text-primary" aria-hidden />
+                {pick(locale, "কোর্স পাঠ্যক্রম", "Course Curriculum")}
               </h2>
               <Curriculum sections={c.sections} onPreview={setPreview} />
             </section>
 
             <section id="instructors" className="scroll-mt-[calc(var(--header-height)+64px)]" aria-labelledby="instructors-title">
-              <h2 id="instructors-title" className="mb-4 font-display text-[26px] font-semibold tracking-[-0.02em]">
-                {c.instructors.length === 1 ? "Your instructor" : "Your instructors"}
+              <h2 id="instructors-title" className="mb-4 flex items-center gap-2 font-display text-[22px] font-semibold tracking-[-0.02em] text-foreground">
+                <Users className="size-5 text-primary" aria-hidden />
+                {c.instructors.length === 1 ? pick(locale, "আপনার ইন্সট্রাক্টর", "Your instructor") : pick(locale, "আপনার ইন্সট্রাক্টরগণ", "Your instructors")}
               </h2>
-              <ul className="divide-y divide-border border-t border-border">
-                {c.instructors.map((i) => (
-                  <li key={i.id} className="flex gap-4 py-6" data-testid="course-instructor">
-                    <UserAvatar user={i} size="lg" href={instructorHref(i.username)} />
-                    <div className="min-w-0">
-                      <Link href={instructorHref(i.username)} className="font-display text-[18px] font-semibold hover:text-primary">
-                        {i.displayName}
-                      </Link>
-                      <p className="text-[13.5px] text-muted-foreground">{userTagline(i)}</p>
-                      {i.bio ? <p className="mt-2 line-clamp-5 whitespace-pre-line text-[14.5px] leading-relaxed">{i.bio}</p> : null}
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <CourseInstructors instructors={c.instructors} />
             </section>
 
             <section id="reviews" className="scroll-mt-[calc(var(--header-height)+64px)]" aria-labelledby="reviews-title">
-              <h2 id="reviews-title" className="mb-6 font-display text-[26px] font-semibold tracking-[-0.02em]">
-                Reviews
+              <h2 id="reviews-title" className="mb-5 flex items-center gap-2 font-display text-[22px] font-semibold tracking-[-0.02em] text-foreground">
+                <Star className="size-5 text-primary" aria-hidden />
+                {pick(locale, "রিভিউ", "Reviews")}
               </h2>
               <CourseReviews course={c} />
             </section>
+
+            <section id="qa" className="scroll-mt-[calc(var(--header-height)+64px)]" aria-labelledby="qa-title">
+              <h2 id="qa-title" className="mb-4 flex items-center gap-2 font-display text-[22px] font-semibold tracking-[-0.02em] text-foreground">
+                <MessageSquare className="size-5 text-primary" aria-hidden />
+                {pick(locale, "প্রশ্নোত্তর", "Q&A")}
+              </h2>
+              <CourseQa course={c} />
+            </section>
+
+            <RelatedCourses course={c} />
           </div>
         </div>
 
         {/* The sticky purchase card rides in the right column from lg. */}
         <div className="pointer-events-none absolute inset-0 z-40 hidden lg:block">
           <div className="relative mx-auto h-full max-w-[1200px] px-6">
-            <aside className="pointer-events-auto absolute bottom-0 right-6 top-10 w-[360px]" aria-label="Get this course">
+            <aside className="pointer-events-auto absolute bottom-0 right-6 top-8 w-[360px]" aria-label={pick(locale, "এই কোর্সটি নিন", "Get this course")}>
               <div className="sticky top-[calc(var(--header-height)+20px)]">
                 <PurchaseCard course={c} currency={currency} onToggleSave={onSave} />
               </div>
@@ -189,75 +212,24 @@ export function CoursePage({ slug }: { slug: string }) {
   );
 }
 
-function Hero({ course: c }: { course: CourseDetail }) {
-  const cat = c.categories[0];
-  const meta = [levelLabel(c.level), c.durationSeconds ? formatDuration(c.durationSeconds) : null, `${c.itemCount} ${c.itemCount === 1 ? "lesson" : "lessons"}`, languageName(c.language)].filter(Boolean).join(" · ");
-  return (
-    <section className="border-b border-border bg-ground-2">
-      <div className="mx-auto max-w-[1200px] px-4 pb-10 pt-8 sm:px-6 lg:pb-14 lg:pt-10">
-        <div className="animate-rise lg:pr-[400px]">
-          <nav aria-label="Breadcrumb" className="mb-5 text-[13px] text-muted-foreground">
-            <ol className="flex flex-wrap items-center gap-1">
-              <li>
-                <Link href="/courses" className="hover:text-foreground">
-                  Courses
-                </Link>
-              </li>
-              {cat ? (
-                <>
-                  <ChevronRight className="size-3.5" aria-hidden />
-                  <li>
-                    <Link href={catalogHref({ category: cat.slug })} className="font-semibold text-primary hover:underline">
-                      {cat.name}
-                    </Link>
-                  </li>
-                </>
-              ) : null}
-            </ol>
-          </nav>
-          <h1 className="text-balance font-display text-[34px] font-semibold leading-[1.06] tracking-[-0.025em] sm:text-[46px]" data-testid="course-title">
-            {c.title}
-          </h1>
-          {c.subtitle ? <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted-foreground">{c.subtitle}</p> : null}
-          <p className="mt-5 text-[13.5px] text-muted-foreground">{meta}</p>
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
-            {c.instructors.length ? (
-              <p className="flex items-center gap-2 text-[14px]">
-                <span className="flex -space-x-2">
-                  {c.instructors.slice(0, 3).map((i) => (
-                    <UserAvatar key={i.id} user={i} size="xs" className="ring-2 ring-ground-2" />
-                  ))}
-                </span>
-                <span className="text-muted-foreground">
-                  By{" "}
-                  {c.instructors.map((i, n) => (
-                    <span key={i.id}>
-                      {n > 0 ? ", " : null}
-                      <Link href={instructorHref(i.username)} className="font-semibold text-foreground hover:text-primary">
-                        {i.displayName}
-                      </Link>
-                    </span>
-                  ))}
-                </span>
-              </p>
-            ) : null}
-            <RatingLine rating={c.rating} />
-            {c.enrollmentCount > 0 ? <span className="text-[13.5px] text-muted-foreground tabular-nums">{c.enrollmentCount.toLocaleString()} learners</span> : null}
-          </div>
-          <p className="mt-3 text-[12.5px] text-subtle-foreground">Updated {new Date(c.updatedAt).toLocaleDateString(undefined, { month: "long", year: "numeric" })}</p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function StaffBanner({ course }: { course: CourseDetail }) {
+  const { locale } = useLocale();
   const draft = course.status !== "PUBLISHED";
   return (
     <div className="border-b border-border bg-warning-soft text-warning-soft-foreground" role="status" data-testid="staff-banner">
       <div className="mx-auto flex max-w-[1200px] items-center gap-2 px-4 py-2.5 text-[13.5px] sm:px-6">
         <Eye className="size-4 shrink-0" aria-hidden />
-        {draft ? `Staff preview. This course is ${course.status === "ARCHIVED" ? "archived" : "not published"}, so only its team and admins can see this page.` : "You are on this course's team. Learners see the price and enroll button here."}
+        {draft
+          ? pick(
+              locale,
+              `স্টাফ প্রিভিউ। এই কোর্সটি ${course.status === "ARCHIVED" ? "আর্কাইভ করা" : "অপ্রকাশিত"}, তাই শুধুমাত্র টিম ও অ্যাডমিনরা এই পেজটি দেখতে পাবেন।`,
+              `Staff preview. This course is ${course.status === "ARCHIVED" ? "archived" : "not published"}, so only its team and admins can see this page.`,
+            )
+          : pick(
+              locale,
+              "আপনি এই কোর্সের টিমে আছেন। শিক্ষার্থীরা এখানে মূল্য এবং এনরোল বাটন দেখবে।",
+              "You are on this course's team. Learners see the price and enroll button here.",
+            )}
       </div>
     </div>
   );
@@ -267,9 +239,9 @@ function CoursePageSkeleton() {
   return (
     <main id="main" aria-busy className="min-w-0">
       <div className="border-b border-border bg-ground-2">
-        <div className="mx-auto max-w-[1200px] space-y-4 px-4 pb-14 pt-10 sm:px-6 lg:pr-[424px]">
+        <div className="mx-auto max-w-[1200px] space-y-4 px-4 pb-12 pt-9 sm:px-6 lg:pr-[424px]">
           <Skeleton className="h-3 w-40" />
-          <Skeleton className="h-12 w-4/5" />
+          <Skeleton className="h-11 w-4/5" />
           <Skeleton className="h-5 w-3/5" />
           <Skeleton className="h-3 w-1/2" />
         </div>

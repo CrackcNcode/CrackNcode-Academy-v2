@@ -11,7 +11,6 @@ import { newId } from "../core/ids";
 import { db, type Executor } from "../db/kysely";
 import { loadSummaries } from "../presenters/user.presenter";
 import { rbacRepo } from "../repositories/rbac.repository";
-import { sessionRepo } from "../repositories/session.repository";
 import { userRepo } from "../repositories/user.repository";
 import { hashPassword } from "../security/passwords";
 import { anonymiseUser } from "./account.service";
@@ -33,14 +32,6 @@ function legacyRoleFromBadges(roleSlugs: readonly string[]): UserRole {
   if (roleSlugs.includes("customer_support")) return "SUPPORT";
   if (roleSlugs.includes("instructor")) return "INSTRUCTOR";
   return "LEARNER";
-}
-
-async function invalidateUsers(userIds: readonly string[], exec: Executor): Promise<void> {
-  const unique = [...new Set(userIds)];
-  for (const uid of unique) {
-    await userRepo.bumpTokenVersion(uid, exec);
-    await sessionRepo.revokeAllForUser(uid, exec);
-  }
 }
 
 async function presentRoles(rows: Awaited<ReturnType<typeof rbacRepo.listRoles>>, exec: Executor = db): Promise<RoleDto[]> {
@@ -70,9 +61,9 @@ async function presentRoles(rows: Awaited<ReturnType<typeof rbacRepo.listRoles>>
 
 // ─── Roles ──────────────────────────────────────────────────────────────────
 
-export async function listRoles(actor: Actor): Promise<RoleDto[]> {
+export async function listRoles(actor: Actor, status?: RoleStatus): Promise<RoleDto[]> {
   requirePermission(actor, "roles.view", "roles.manage", "users.assign");
-  return presentRoles(await rbacRepo.listRoles());
+  return presentRoles(await rbacRepo.listRoles(status));
 }
 
 export async function createRole(
@@ -439,10 +430,12 @@ export async function createManagedUser(
 
   const userId = newId();
   await withTransaction(async (trx) => {
-    if (await userRepo.findByEmail(input.email.toLowerCase(), trx)) throw conflict("Email already in use", "EMAIL_TAKEN");
-    if (await userRepo.findByUsername(input.username.toLowerCase(), trx)) throw conflict("Username already taken", "USERNAME_TAKEN");
+    if (await userRepo.findByEmail(input.email.trim().toLowerCase(), trx)) throw conflict("Email already in use", "EMAIL_TAKEN");
+    if (await userRepo.findByUsername(input.username.trim().toLowerCase(), trx)) throw conflict("Username already taken", "USERNAME_TAKEN");
 
-    const roles = roleIds.length ? await trx.selectFrom("roles").select(["id", "slug"]).where("id", "in", roleIds).execute() : [];
+    const roles = roleIds.length ? await trx.selectFrom("roles").select(["id", "slug", "status"]).where("id", "in", roleIds).execute() : [];
+    if (roles.length !== roleIds.length) throw badRequest("One or more selected roles do not exist", "ROLE_NOT_FOUND");
+    if (roles.some((r) => r.status !== "ACTIVE")) throw conflict("Inactive roles cannot be assigned", "ROLE_INACTIVE");
     const primaryRole = legacyRoleFromBadges(roles.map((r) => r.slug));
 
     await userRepo.insert(
@@ -526,6 +519,7 @@ export async function setUserRoles(actor: Actor, userId: string, roleIds: string
       ? await trx.selectFrom("roles").select(["id", "slug", "status"]).where("id", "in", wantedIds).execute()
       : [];
     if (wantedRoles.length !== wantedIds.length) throw badRequest("One or more selected roles do not exist", "ROLE_NOT_FOUND");
+    if (wantedRoles.some((r) => r.status !== "ACTIVE")) throw conflict("Inactive roles cannot be assigned", "ROLE_INACTIVE");
     const wantsSuper = wantedRoles.some((r) => r.slug === "super_admin");
 
     if ((targetIsSuper || wantsSuper) && !isSuperAdmin(actor)) {

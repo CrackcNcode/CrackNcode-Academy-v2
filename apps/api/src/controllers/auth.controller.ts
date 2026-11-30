@@ -16,11 +16,14 @@ import { USERNAME_PATTERN } from "../domain/username";
 import { actorOf, meta } from "../middleware/http";
 import * as auth from "../services/auth.service";
 import type { IssuedSession } from "../services/auth.service";
+import * as impersonation from "../services/impersonation.service";
 import { removeDeviceOf } from "../services/push-device.service";
+import { userRepo } from "../repositories/user.repository";
 
 export const REFRESH_COOKIE = "lms_refresh";
+export const IMPERSONATION_COOKIE = "lms_impersonation";
 
-function cookieOptions(expires?: Date): CookieOptions {
+export function cookieOptions(expires?: Date): CookieOptions {
   return { httpOnly: true, secure: cookieSecure(), sameSite: "lax", path: "/api/auth", ...(expires ? { expires } : {}) };
 }
 
@@ -108,15 +111,50 @@ export async function refresh(req: Request, res: Response) {
   // No cookie at all: a signed-out visitor, nothing to refresh. 204 (not 401) so every
   // page load of a signed-out visitor does not log a failed request in the console.
   if (!token) {
+    res.clearCookie(IMPERSONATION_COOKIE, cookieOptions());
     res.status(204).end();
     return;
   }
   try {
-    sendSession(req, res, await auth.refresh(token, meta(req)));
+    const adminSession = await auth.refresh(token, meta(req));
+    const impToken = req.cookies?.[IMPERSONATION_COOKIE] as string | undefined;
+    if (impToken) {
+      const adminRow = await userRepo.findById(adminSession.user.id);
+      const resolved = adminRow ? await impersonation.resolveActiveImpersonationForAdmin(impToken, adminRow) : null;
+      if (resolved) {
+        res.cookie(REFRESH_COOKIE, adminSession.refreshToken, cookieOptions(adminSession.refreshExpiresAt));
+        res.status(200).json({
+          accessToken: resolved.accessToken,
+          expiresIn: resolved.expiresIn,
+          user: resolved.user,
+          impersonation: resolved.impersonation,
+        });
+        return;
+      }
+      res.clearCookie(IMPERSONATION_COOKIE, cookieOptions());
+    }
+    sendSession(req, res, adminSession);
   } catch (err) {
     res.clearCookie(REFRESH_COOKIE, cookieOptions());
+    res.clearCookie(IMPERSONATION_COOKIE, cookieOptions());
     throw err;
   }
+}
+
+export async function exitImpersonation(req: Request, res: Response) {
+  const impToken = req.cookies?.[IMPERSONATION_COOKIE] as string | undefined;
+  await impersonation.endImpersonationByToken(impToken, "MANUAL_EXIT", meta(req));
+  res.clearCookie(IMPERSONATION_COOKIE, cookieOptions());
+
+  const token = req.cookies?.[REFRESH_COOKIE] as string | undefined;
+  if (!token) {
+    res.status(204).end();
+    return;
+  }
+  const adminSession = await auth.refresh(token, meta(req));
+  const { refreshToken: rt, refreshExpiresAt, ...body } = adminSession;
+  res.cookie(REFRESH_COOKIE, rt, cookieOptions(refreshExpiresAt));
+  res.status(200).json({ ...body, impersonation: null });
 }
 
 /** Native: `{ refreshToken, deviceToken? }`; the device (when it is this account's) stops receiving pushes too. */
@@ -128,15 +166,19 @@ export async function logout(req: Request, res: Response) {
     res.status(204).end();
     return;
   }
+  await impersonation.endImpersonationByToken(req.cookies?.[IMPERSONATION_COOKIE] as string | undefined, "LOGOUT", meta(req));
   await auth.logout(req.cookies?.[REFRESH_COOKIE] as string | undefined, meta(req));
   res.clearCookie(REFRESH_COOKIE, cookieOptions());
+  res.clearCookie(IMPERSONATION_COOKIE, cookieOptions());
   res.status(204).end();
 }
 
 export async function logoutEverywhere(req: Request, res: Response) {
   if (isNative(req)) parse(z.object({ refreshToken: refreshToken.optional() }).strict(), req.body);
+  await impersonation.endImpersonationByToken(req.cookies?.[IMPERSONATION_COOKIE] as string | undefined, "LOGOUT_ALL", meta(req));
   await auth.logoutEverywhere(actorOf(req), meta(req));
   clearRefreshCookie(req, res);
+  if (!isNative(req)) res.clearCookie(IMPERSONATION_COOKIE, cookieOptions());
   res.status(204).end();
 }
 

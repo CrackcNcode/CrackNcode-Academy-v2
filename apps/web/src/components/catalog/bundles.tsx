@@ -16,29 +16,45 @@ import { checkoutHref, loginHref } from "@/lib/course-access";
 import { useDisplayCurrency } from "@/lib/currency";
 import { usePagedList } from "@/lib/hooks/queries";
 import { useSaveCourse } from "@/lib/hooks/use-save-course";
+import { formatNumber, pick, useLocale, type Locale } from "@/lib/i18n";
 import { formatMoney, savingPercent } from "@/lib/money";
 import { qk } from "@/lib/query-keys";
 
 export const bundleHref = (slug: string) => `/bundles/${encodeURIComponent(slug)}`;
 
 /** "Save 30% on buying separately" when the bundle is cheaper. */
-function savingLine(b: Pick<Bundle, "price" | "separately">): string | null {
+function savingLine(b: Pick<Bundle, "price" | "separately">, locale: Locale): string | null {
   const pct = savingPercent(b.price, b.separately);
-  return pct && b.separately ? `${formatMoney(b.separately, { compact: true })} separately, you save ${pct}%` : null;
+  if (!pct || !b.separately) return null;
+  const separateStr = formatMoney(b.separately, { compact: true, locale });
+  return pick(
+    locale,
+    `আলাদাভাবে কিনলে ${separateStr}, আপনার সাশ্রয় ${formatNumber(pct, "bn")}%`,
+    `${separateStr} separately, you save ${pct}%`,
+  );
 }
 
 export function BundleCard({ bundle }: { bundle: Bundle }) {
-  const saving = savingLine(bundle);
+  const { locale } = useLocale();
+  const saving = savingLine(bundle, locale);
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-card bg-card shadow-card transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-card-hover" data-testid="bundle-card">
       <Link href={bundleHref(bundle.slug)} className="absolute inset-0 z-10 rounded-card focus-visible:ring-2 focus-visible:ring-ring" aria-label={bundle.title} />
-      <CourseCover src={bundle.coverUrl} title={bundle.title} seed={`bundle:${bundle.slug}`} kicker="Bundle" />
+      <CourseCover src={bundle.coverUrl} title={bundle.title} seed={`bundle:${bundle.slug}`} kicker={pick(locale, "বান্ডেল", "Bundle")} />
       <div className="flex flex-1 flex-col gap-1.5 p-4 pt-3.5">
         <h3 className="line-clamp-2 font-display text-[17px] font-semibold leading-snug">{bundle.title}</h3>
         <p className="line-clamp-2 text-[13px] text-muted-foreground">{bundle.description}</p>
-        <p className="text-[12.5px] text-subtle-foreground">{bundle.courseCount} courses</p>
+        <p className="text-[12.5px] text-subtle-foreground">
+          {pick(locale, `${formatNumber(bundle.courseCount, "bn")}টি কোর্স`, `${bundle.courseCount} courses`)}
+        </p>
         <div className="mt-auto pt-2">
-          {bundle.price ? <PriceTag price={bundle.price} size="sm" /> : <p className="text-[14px] font-semibold">Not on sale in your currency</p>}
+          {bundle.price ? (
+            <PriceTag price={bundle.price} size="sm" />
+          ) : (
+            <p className="text-[14px] font-semibold">
+              {pick(locale, "আপনার মুদ্রায় বিক্রয়ের জন্য নয়", "Not on sale in your currency")}
+            </p>
+          )}
           {saving ? <p className="mt-0.5 text-[12.5px] text-success">{saving}</p> : null}
         </div>
       </div>
@@ -50,6 +66,7 @@ export function BundleCard({ bundle }: { bundle: Bundle }) {
 export function BundlesPage() {
   const { currency, ready } = useDisplayCurrency();
   const { status } = useAuth();
+  const { locale } = useLocale();
   const list = usePagedList<Bundle>({
     queryKey: [...qk.bundles, currency ?? ""],
     fetchPage: (cursor) => api().catalog.bundles({ cursor, currency, limit: 24 }),
@@ -57,7 +74,10 @@ export function BundlesPage() {
   });
   return (
     <Page>
-      <PageHeader title="Bundles" lead="Several courses together, for less than buying them one by one." />
+      <PageHeader
+        title={pick(locale, "বান্ডেল ও পাথ", "Bundles")}
+        lead={pick(locale, "একসাথে একাধিক কোর্স নিন, আলাদাভাবে কেনার চেয়ে কম মূল্যে।", "Several courses together, for less than buying them one by one.")}
+      />
       {list.isError ? (
         <ErrorState error={list.error} onRetry={() => void list.refetch()} />
       ) : list.isPending ? (
@@ -69,11 +89,11 @@ export function BundlesPage() {
       ) : list.items.length === 0 ? (
         <EmptyState
           icon={<Layers />}
-          title="No bundles on sale right now"
-          description="Every course is still available on its own."
+          title={pick(locale, "এখন কোনো বান্ডেল বিক্রয়ে নেই", "No bundles on sale right now")}
+          description={pick(locale, "প্রতিটি কোর্স আলাদাভাবে এখনও কেনা যাবে।", "Every course is still available on its own.")}
           action={
             <Button asChild variant="outline">
-              <Link href="/courses">Browse courses</Link>
+              <Link href="/courses">{pick(locale, "কোর্স দেখুন", "Browse courses")}</Link>
             </Button>
           }
         />
@@ -87,7 +107,7 @@ export function BundlesPage() {
           {list.hasNextPage ? (
             <div ref={list.sentinelRef} className="flex justify-center pt-10">
               <Button variant="outline" loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
-                Load more bundles
+                {pick(locale, "আরও বান্ডেল দেখুন", "Load more bundles")}
               </Button>
             </div>
           ) : null}
@@ -101,6 +121,7 @@ export function BundlesPage() {
 export function BundlePage({ slug }: { slug: string }) {
   const { currency, ready } = useDisplayCurrency();
   const { status } = useAuth();
+  const { locale } = useLocale();
   const { toggle } = useSaveCourse();
   const q = useQuery({ queryKey: qk.bundle(slug, currency), queryFn: () => api().catalog.bundle(slug, currency), enabled: ready && status !== "loading" });
 
@@ -126,13 +147,13 @@ export function BundlePage({ slug }: { slug: string }) {
     );
   }
   const b = q.data;
-  const saving = savingLine(b);
+  const saving = savingLine(b, locale);
   const path = bundleHref(b.slug);
   return (
     <Page>
-      <nav aria-label="Breadcrumb" className="mb-4 text-[13px] text-muted-foreground">
+      <nav aria-label={pick(locale, "ব্রেডক্রাম্ব", "Breadcrumb")} className="mb-4 text-[13px] text-muted-foreground">
         <Link href="/bundles" className="hover:text-foreground">
-          Bundles
+          {pick(locale, "বান্ডেল ও পাথ", "Bundles")}
         </Link>
       </nav>
       <div className="grid gap-8 border-b border-border pb-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-end">
@@ -141,14 +162,18 @@ export function BundlePage({ slug }: { slug: string }) {
             {b.title}
           </h1>
           <p className="mt-4 max-w-2xl whitespace-pre-line text-[16px] leading-relaxed text-muted-foreground">{b.description}</p>
-          <p className="mt-4 text-[13.5px] text-muted-foreground">{b.courseCount} courses, yours to keep</p>
+          <p className="mt-4 text-[13.5px] text-muted-foreground">
+            {pick(locale, `${formatNumber(b.courseCount, "bn")}টি কোর্স, আজীবন আপনার`, `${b.courseCount} courses, yours to keep`)}
+          </p>
         </div>
         <div className="space-y-3">
           {b.viewerOwnsAll ? (
             <>
-              <p className="text-[14.5px] font-semibold">You already have every course in this bundle.</p>
+              <p className="text-[14.5px] font-semibold">
+                {pick(locale, "এই বান্ডেলের প্রতিটি কোর্স আপনার ইতিমধ্যেই আছে।", "You already have every course in this bundle.")}
+              </p>
               <Button asChild variant="outline" block>
-                <Link href="/my-learning">Go to my learning</Link>
+                <Link href="/my-learning">{pick(locale, "আমার শেখায় যান", "Go to my learning")}</Link>
               </Button>
             </>
           ) : b.price ? (
@@ -156,15 +181,23 @@ export function BundlePage({ slug }: { slug: string }) {
               <PriceTag price={b.price} compareAt={b.separately} size="lg" />
               {saving ? <p className="text-[13px] text-success">{saving}</p> : null}
               <Button asChild size="lg" block data-testid="bundle-buy">
-                <Link href={status === "signed-in" ? checkoutHref("BUNDLE", b.id, b.price.currency) : loginHref(path)}>{status === "signed-in" ? `Buy bundle · ${formatMoney(b.price, { compact: true })}` : "Sign in to buy"}</Link>
+                <Link href={status === "signed-in" ? checkoutHref("BUNDLE", b.id, b.price.currency) : loginHref(path)}>
+                  {status === "signed-in"
+                    ? pick(locale, `বান্ডেল কিনুন · ${formatMoney(b.price, { compact: true, locale })}`, `Buy bundle · ${formatMoney(b.price, { compact: true })}`)
+                    : pick(locale, "কিনতে সাইন ইন করুন", "Sign in to buy")}
+                </Link>
               </Button>
             </>
           ) : (
-            <p className="text-[14px] text-muted-foreground">This bundle is not on sale in your currency right now.</p>
+            <p className="text-[14px] text-muted-foreground">
+              {pick(locale, "এই বান্ডেলটি এখন আপনার মুদ্রায় বিক্রয়ের জন্য উপলব্ধ নয়।", "This bundle is not on sale in your currency right now.")}
+            </p>
           )}
         </div>
       </div>
-      <h2 className="mb-6 mt-10 font-display text-[24px] font-semibold tracking-[-0.02em]">What is included</h2>
+      <h2 className="mb-6 mt-10 font-display text-[24px] font-semibold tracking-[-0.02em]">
+        {pick(locale, "যা যা অন্তর্ভুক্ত", "What is included")}
+      </h2>
       <CourseGrid>
         {b.courses.map((c) => (
           <CourseCard key={c.id} course={c} onToggleSave={toggle} />

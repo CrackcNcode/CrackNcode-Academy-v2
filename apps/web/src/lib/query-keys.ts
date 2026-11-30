@@ -52,6 +52,22 @@ export const qk = {
   invoices: ["invoices"] as const,
   subscription: ["subscription"] as const,
 
+  // Recruitment / Join Our Team
+  recruitment: {
+    config: ["recruitment", "config"] as const,
+    myApplications: ["recruitment", "my-applications"] as const,
+    myProfiles: ["recruitment", "my-profiles"] as const,
+  },
+  // Tuition Marketplace
+  tuition: {
+    tutors: (f?: F) => ["tuition", "tutors", f ?? {}] as const,
+    tutor: (id: string) => ["tuition", "tutor", id] as const,
+    posts: (f?: F) => ["tuition", "posts", f ?? {}] as const,
+    post: (id: string) => ["tuition", "post", id] as const,
+    myPosts: ["tuition", "my-posts"] as const,
+    myApplications: ["tuition", "my-applications"] as const,
+    myTutorProfile: ["tuition", "my-tutor-profile"] as const,
+  },
   // Admin
   admin: {
     session: ["admin", "session"] as const,

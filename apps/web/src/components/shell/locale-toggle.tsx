@@ -14,7 +14,7 @@ export function LocaleToggle({ className }: { className?: string }) {
       role="group"
       aria-label="Language"
       className={cn(
-        "inline-flex items-center rounded-full border border-ink/20 bg-ground-2 p-0.5 text-[11px] font-bold",
+        "inline-flex h-[42px] items-center rounded-full border border-ink/20 bg-ground-2 p-1 text-[12px] font-bold",
         className,
       )}
     >

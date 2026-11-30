@@ -13,6 +13,7 @@ import { Page, PageHeader } from "@/components/shell/layouts";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
+import { formatDate, pick, useLocale } from "@/lib/i18n";
 import { qk } from "@/lib/query-keys";
 
 /** Serials are printed in upper case with dashes; accept what people type or paste. */
@@ -22,29 +23,35 @@ export function normaliseSerial(raw: string): string {
   return (fromUrl ? decodeURIComponent(fromUrl[1]!) : t).replace(/\s+/g, "").toUpperCase();
 }
 
-const longDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "long" });
-
 /** /verify: enter a serial. */
 export function VerifyForm() {
   const router = useRouter();
+  const { locale } = useLocale();
   const [serial, setSerial] = useState("");
   const [error, setError] = useState<string | null>(null);
   return (
     <Page width="reading">
-      <PageHeader title="Check a certificate" lead="Enter the serial printed on the certificate, or paste its verification link, to see whether it is genuine." />
+      <PageHeader
+        title={pick(locale, "সার্টিফিকেট যাচাই করুন", "Check a certificate")}
+        lead={pick(
+          locale,
+          "সার্টিফিকেটটি আসল কিনা তা দেখতে সার্টিফিকেটে মুদ্রিত সিরিয়াল নম্বর লিখুন অথবা এর যাচাইকরণ লিঙ্ক পেস্ট করুন।",
+          "Enter the serial printed on the certificate, or paste its verification link, to see whether it is genuine.",
+        )}
+      />
       <form
         className="flex max-w-lg flex-col gap-3 sm:flex-row sm:items-start"
         onSubmit={(e) => {
           e.preventDefault();
           const s = normaliseSerial(serial);
           if (!s) {
-            setError("Enter the certificate serial.");
+            setError(pick(locale, "সার্টিফিকেট সিরিয়াল নম্বর দিন।", "Enter the certificate serial."));
             return;
           }
           router.push(`/verify/${encodeURIComponent(s)}`);
         }}
       >
-        <Field label="Certificate serial" htmlFor="serial" error={error} className="flex-1">
+        <Field label={pick(locale, "সার্টিফিকেট সিরিয়াল", "Certificate serial")} htmlFor="serial" error={error} className="flex-1">
           <Input
             id="serial"
             value={serial}
@@ -52,7 +59,7 @@ export function VerifyForm() {
               setSerial(e.target.value);
               setError(null);
             }}
-            placeholder="For example ABCD-1234-EFGH"
+            placeholder={pick(locale, "যেমন ABCD-1234-EFGH", "For example ABCD-1234-EFGH")}
             autoComplete="off"
             spellCheck={false}
             aria-invalid={!!error}
@@ -61,7 +68,7 @@ export function VerifyForm() {
           />
         </Field>
         <Button type="submit" className="sm:mt-[26px]" data-testid="verify-submit">
-          Check
+          {pick(locale, "যাচাই করুন", "Check")}
         </Button>
       </form>
     </Page>
@@ -71,6 +78,8 @@ export function VerifyForm() {
 /** /verify/[serial]: the public verification page. */
 export function CertificateView({ serial, initial }: { serial: string; initial: Certificate | null }) {
   const { status } = useAuth();
+  const { locale } = useLocale();
+  const longDate = (iso: string) => formatDate(iso, locale, { dateStyle: "long" });
   const q = useQuery({
     queryKey: qk.certificate(serial),
     queryFn: () => api().certificates.verify(serial),
@@ -85,10 +94,13 @@ export function CertificateView({ serial, initial }: { serial: string; initial: 
     if (isApiError(q.error) && q.error.status === 404) {
       return (
         <Page width="reading">
-          <NotFoundState title="No certificate has this serial" description="Check the serial for typos. Serials are printed at the bottom of every certificate." />
+          <NotFoundState
+            title={pick(locale, "এই সিরিয়ালের কোনো সার্টিফিকেট নেই", "No certificate has this serial")}
+            description={pick(locale, "সিরিয়াল নম্বরে কোনো ভুল আছে কিনা পরীক্ষা করুন। প্রতিটি সার্টিফিকেটের নিচে সিরিয়াল নম্বর মুদ্রিত থাকে।", "Check the serial for typos. Serials are printed at the bottom of every certificate.")}
+          />
           <p className="text-center text-[14px]">
             <Link href="/verify" className="font-semibold text-link hover:underline">
-              Try another serial
+              {pick(locale, "অন্য সিরিয়াল চেষ্টা করুন", "Try another serial")}
             </Link>
           </p>
         </Page>
@@ -132,17 +144,27 @@ export function CertificateView({ serial, initial }: { serial: string; initial: 
         {c.revoked ? (
           <>
             <Badge tone="danger" size="md">
-              <ShieldAlert /> Revoked
+              <ShieldAlert /> {pick(locale, "বাতিলকৃত", "Revoked")}
             </Badge>
-            <p className="text-[14px] text-foreground">This certificate was revoked{c.revokedAt ? ` on ${longDate(c.revokedAt)}` : ""} and is no longer valid.</p>
+            <p className="text-[14px] text-foreground">
+              {pick(
+                locale,
+                `এই সার্টিফিকেটটি${c.revokedAt ? ` ${longDate(c.revokedAt)} তারিখে` : ""} বাতিল করা হয়েছে এবং এটি আর বৈধ নয়।`,
+                `This certificate was revoked${c.revokedAt ? ` on ${longDate(c.revokedAt)}` : ""} and is no longer valid.`,
+              )}
+            </p>
           </>
         ) : (
           <>
             <Badge tone="success" size="md">
-              <BadgeCheck /> Valid
+              <BadgeCheck /> {pick(locale, "বৈধ", "Valid")}
             </Badge>
             <p className="text-[14px] text-muted-foreground">
-              Issued by {c.academyName} on {longDate(c.issuedAt)}.
+              {pick(
+                locale,
+                `${c.academyName} কর্তৃক ${longDate(c.issuedAt)} তারিখে ইস্যু করা হয়েছে।`,
+                `Issued by ${c.academyName} on ${longDate(c.issuedAt)}.`,
+              )}
             </p>
           </>
         )}
@@ -151,25 +173,31 @@ export function CertificateView({ serial, initial }: { serial: string; initial: 
       <article className="relative overflow-hidden rounded-card bg-card px-6 py-12 text-center shadow-card sm:px-14 sm:py-16" aria-label={`Certificate ${c.serial}`} data-testid="certificate">
         <div aria-hidden className="pointer-events-none absolute inset-3 rounded-[14px] border border-border sm:inset-4" />
         <p className="text-[12.5px] font-semibold uppercase tracking-[0.18em] text-primary">{c.academyName}</p>
-        <p className="mt-8 text-[13px] uppercase tracking-[0.14em] text-subtle-foreground">Certificate of completion</p>
-        <p className="mt-6 text-[14.5px] text-muted-foreground">This certifies that</p>
+        <p className="mt-8 text-[13px] uppercase tracking-[0.14em] text-subtle-foreground">
+          {pick(locale, "সম্পন্নতার সনদপত্র", "Certificate of completion")}
+        </p>
+        <p className="mt-6 text-[14.5px] text-muted-foreground">{pick(locale, "এই মর্মে প্রত্যয়ন করা যাচ্ছে যে", "This certifies that")}</p>
         <h1 className={`mt-2 text-balance font-display text-[34px] font-semibold leading-tight tracking-[-0.02em] sm:text-[46px] ${c.revoked ? "text-muted-foreground line-through decoration-1" : ""}`} data-testid="certificate-learner">
           {c.learnerName}
         </h1>
-        <p className="mt-5 text-[14.5px] text-muted-foreground">has completed the course</p>
+        <p className="mt-5 text-[14.5px] text-muted-foreground">{pick(locale, "সফলভাবে কোর্সটি সম্পন্ন করেছেন", "has completed the course")}</p>
         <p className="mt-2 text-balance font-display text-[22px] font-semibold tracking-[-0.01em] sm:text-[26px]">
           <Link href={`/courses/${encodeURIComponent(c.courseSlug)}`} className="hover:text-primary">
             {c.courseTitle}
           </Link>
         </p>
-        {c.instructorNames.length ? <p className="mt-3 text-[14px] text-muted-foreground">Taught by {c.instructorNames.join(", ")}</p> : null}
+        {c.instructorNames.length ? (
+          <p className="mt-3 text-[14px] text-muted-foreground">
+            {pick(locale, `ইন্সট্রাক্টর: ${c.instructorNames.join(", ")}`, `Taught by ${c.instructorNames.join(", ")}`)}
+          </p>
+        ) : null}
         <div className="mx-auto mt-10 grid max-w-md grid-cols-2 gap-6 border-t border-border pt-6 text-left text-[13px]">
           <div>
-            <p className="text-subtle-foreground">Issued</p>
+            <p className="text-subtle-foreground">{pick(locale, "ইস্যুর তারিখ", "Issued")}</p>
             <p className="mt-0.5 font-semibold">{longDate(c.issuedAt)}</p>
           </div>
           <div>
-            <p className="text-subtle-foreground">Serial</p>
+            <p className="text-subtle-foreground">{pick(locale, "সিরিয়াল", "Serial")}</p>
             <p className="mt-0.5 break-all font-mono font-semibold">{c.serial}</p>
           </div>
         </div>
@@ -178,22 +206,22 @@ export function CertificateView({ serial, initial }: { serial: string; initial: 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         {c.pdfUrl && !c.revoked ? (
           <Button onClick={() => void download()} loading={downloading} data-testid="certificate-download">
-            <Download /> Download PDF
+            <Download /> {pick(locale, "PDF ডাউনলোড করুন", "Download PDF")}
           </Button>
         ) : null}
         <Button
           variant="outline"
           onClick={() => {
             void navigator.clipboard?.writeText(c.verifyUrl).then(
-              () => toast.success({ title: "Link copied" }),
-              () => toast.error({ title: "Could not copy. Copy the address from your browser instead." }),
+              () => toast.success({ title: pick(locale, "লিঙ্ক কপি হয়েছে", "Link copied") }),
+              () => toast.error({ title: pick(locale, "কপি করা যায়নি। ব্রাউজার থেকে ঠিকানাটি কপি করুন।", "Could not copy. Copy the address from your browser instead.") }),
             );
           }}
         >
-          Copy verification link
+          {pick(locale, "যাচাইকরণ লিঙ্ক কপি করুন", "Copy verification link")}
         </Button>
         <Link href="/verify" className="text-[14px] font-semibold text-link hover:underline">
-          Check another certificate
+          {pick(locale, "আরেকটি সার্টিফিকেট যাচাই করুন", "Check another certificate")}
         </Link>
       </div>
     </Page>

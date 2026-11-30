@@ -65,7 +65,7 @@ export interface CouponInput {
 export type CouponPatch = Partial<Pick<CouponInput, "description" | "targets" | "maxRedemptions" | "perUserLimit" | "startsAt" | "expiresAt" | "active">>;
 
 export function commerceEndpoints(h: Helpers) {
-  const { get, pub, post, put, patch, pq, download } = h;
+  const { get, pub, post, put, patch, del, pq, download } = h;
 
   const checkout = {
     plans: (currency?: string) => pub<Plan[]>("/checkout/plans", pq({ currency })),
@@ -101,11 +101,13 @@ export function commerceEndpoints(h: Helpers) {
     createPlan: (body: PlanInput) => post<AdminPlan>("/admin/commerce/plans", body),
     updatePlan: (id: string, body: Partial<PlanInput>) => patch<AdminPlan>(`/admin/commerce/plans/${enc(id)}`, body),
     setPlanPrices: (id: string, prices: { currency: string; interval: BillingInterval; amountMinor: number }[]) => put<AdminPrice[]>(`/admin/commerce/plans/${enc(id)}/prices`, { prices }),
+    deletePlan: (id: string) => del<void>(`/admin/commerce/plans/${enc(id)}`),
     bundles: (q?: PageQuery & { q?: string; status?: "DRAFT" | "ACTIVE" | "ARCHIVED" }) => get<Page<AdminBundle>>("/admin/commerce/bundles", pq(q)),
     bundle: (id: string) => get<AdminBundle>(`/admin/commerce/bundles/${enc(id)}`),
     createBundle: (body: BundleInput) => post<AdminBundle>("/admin/commerce/bundles", body),
     updateBundle: (id: string, body: Partial<BundleInput>) => patch<AdminBundle>(`/admin/commerce/bundles/${enc(id)}`, body),
     setBundlePrices: (id: string, prices: { currency: string; amountMinor: number; compareAtMinor?: number | null }[]) => put<AdminPrice[]>(`/admin/commerce/bundles/${enc(id)}/prices`, { prices }),
+    deleteBundle: (id: string) => del<void>(`/admin/commerce/bundles/${enc(id)}`),
     coupons: (q?: PageQuery & { q?: string }) => get<Page<AdminCoupon>>("/admin/commerce/coupons", pq(q)),
     createCoupon: (body: CouponInput) => post<AdminCoupon>("/admin/commerce/coupons", body),
     updateCoupon: (id: string, body: CouponPatch) => patch<AdminCoupon>(`/admin/commerce/coupons/${enc(id)}`, body),

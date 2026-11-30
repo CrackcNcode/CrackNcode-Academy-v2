@@ -19,8 +19,9 @@ interface AuthContextValue extends SessionSnapshot {
   isAdmin: boolean;
   /** `second` is the authenticator code, or `{ recoveryCode }` when the user has lost the device. */
   login: (login: string, password: string, second?: SecondFactor) => Promise<LoginOutcome>;
-  /** Apply an AuthResult from signup or verify-email. */
+  /** Apply an AuthResult from signup, verify-email, or impersonation start. */
   acceptSession: (result: AuthResult) => void;
+  exitImpersonation: () => Promise<void>;
   logout: (opts?: { everywhere?: boolean; silent?: boolean }) => Promise<void>;
   reloadMe: () => Promise<void>;
   setUser: (user: Me) => void;
@@ -28,7 +29,7 @@ interface AuthContextValue extends SessionSnapshot {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const serverSnapshot: SessionSnapshot = { status: "loading", user: null };
+const serverSnapshot: SessionSnapshot = { status: "loading", user: null, impersonation: null };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const snap = useSyncExternalStore(session.subscribe, session.getSnapshot, () => serverSnapshot);
@@ -110,7 +111,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { ok: true, user: result.user };
   }, []);
 
-  const acceptSession = useCallback((result: AuthResult) => session.apply(result), []);
+  const acceptSession = useCallback(
+    (result: AuthResult) => {
+      wipe();
+      session.apply(result);
+    },
+    [wipe],
+  );
+
+  const exitImpersonation = useCallback(async () => {
+    const res = await api().auth.exitImpersonation();
+    wipe();
+    if (res) {
+      session.apply(res);
+      router.push("/admin/users");
+    } else {
+      session.clear();
+      router.push("/login");
+    }
+  }, [router, wipe]);
 
   const logout = useCallback(
     async (opts: { everywhere?: boolean; silent?: boolean } = {}) => {
@@ -139,11 +158,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAdmin: snap.user?.role === "ADMIN" || snap.user?.role === "SUPER_ADMIN",
       login,
       acceptSession,
+      exitImpersonation,
       logout,
       reloadMe,
       setUser: session.setUser,
     }),
-    [snap, login, acceptSession, logout, reloadMe],
+    [snap, login, acceptSession, exitImpersonation, logout, reloadMe],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

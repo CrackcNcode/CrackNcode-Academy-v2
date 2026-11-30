@@ -36,7 +36,7 @@ export interface RefundInput {
 }
 
 export async function requestRefund(actor: Actor, orderId: string, input: RefundInput, ip: string | null): Promise<{ refundId: string }> {
-  if (!canRefund(actor.role)) throw forbidden("Only finance staff and admins can refund", "REFUND_FORBIDDEN");
+  if (!canRefund(actor.role, actor)) throw forbidden("Only finance staff and admins can refund", "REFUND_FORBIDDEN");
   const { refund, order } = await withTransaction(async (trx) => {
     const order = await orderRepo.lock(orderId, trx);
     if (!order) throw notFound("Order not found");

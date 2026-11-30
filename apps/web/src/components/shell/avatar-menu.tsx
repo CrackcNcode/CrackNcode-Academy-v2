@@ -15,15 +15,17 @@ import {
 } from "@open-lms/ui";
 import { useAuth, useMe } from "@/lib/auth";
 import { useTheme, type ThemePref } from "@/lib/stores/theme";
+import { pick, useLocale } from "@/lib/i18n";
 
 export function AvatarMenu() {
   const me = useMe();
   const { logout } = useAuth();
   const { pref, setPref } = useTheme();
+  const { locale } = useLocale();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label="Account menu" data-testid="avatar-menu" className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+        <button type="button" aria-label={pick(locale, "অ্যাকাউন্ট মেনু", "Account menu")} data-testid="avatar-menu" className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
           <Avatar name={me.displayName} seed={me.id} src={me.avatarUrl} size="sm" />
         </button>
       </DropdownMenuTrigger>
@@ -31,32 +33,36 @@ export function AvatarMenu() {
         <div className="px-3 pb-2 pt-3">
           <p className="truncate font-semibold text-foreground">{me.displayName}</p>
           <p className="truncate text-[13px] text-muted-foreground">{me.email}</p>
-          {me.subscription?.grantsAccess ? <p className="mt-1 text-[12.5px] font-medium text-primary">{me.subscription.plan.name} member</p> : null}
+          {me.subscription?.grantsAccess ? (
+            <p className="mt-1 text-[12.5px] font-medium text-primary">
+              {me.subscription.plan.name} {pick(locale, "সদস্য", "member")}
+            </p>
+          ) : null}
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/my-learning">
-            <GraduationCap /> My learning
+            <GraduationCap /> {pick(locale, "আমার শেখা", "My learning")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/my-learning?tab=certificates">
-            <Award /> Certificates
+            <Award /> {pick(locale, "সার্টিফিকেট", "Certificates")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/account/orders">
-            <Receipt /> Orders and invoices
+            <Receipt /> {pick(locale, "অর্ডার ও ইনভয়েস", "Orders and invoices")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/account/subscription">
-            <CreditCard /> Subscription
+            <CreditCard /> {pick(locale, "সাবস্ক্রিপশন", "Subscription")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/account">
-            <Settings /> Account settings
+            <Settings /> {pick(locale, "অ্যাকাউন্ট সেটিংস", "Account settings")}
           </Link>
         </DropdownMenuItem>
         {me.canOpenAdmin ? (
@@ -64,27 +70,30 @@ export function AvatarMenu() {
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
               <Link href="/admin" data-testid="nav-admin">
-                <LayoutDashboard /> {me.role === "INSTRUCTOR" ? "Teach" : "Admin console"}
+                <LayoutDashboard />{" "}
+                {me.role === "INSTRUCTOR"
+                  ? pick(locale, "ইন্সট্রাক্টর প্যানেল", "Teach")
+                  : pick(locale, "অ্যাডমিন কনসোল", "Admin console")}
               </Link>
             </DropdownMenuItem>
           </>
         ) : null}
         <DropdownMenuSeparator />
-        <DropdownMenuLabel>Appearance</DropdownMenuLabel>
+        <DropdownMenuLabel>{pick(locale, "থিম", "Appearance")}</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={pref} onValueChange={(v) => setPref(v as ThemePref)}>
           <DropdownMenuRadioItem value="system" data-testid="theme-system">
-            <Monitor /> Match device
+            <Monitor /> {pick(locale, "ডিভাইস অনুযায়ী", "Match device")}
           </DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="light" data-testid="theme-light">
-            <Sun /> Light
+            <Sun /> {pick(locale, "লাইট", "Light")}
           </DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="dark" data-testid="theme-dark">
-            <Moon /> Dark
+            <Moon /> {pick(locale, "ডার্ক", "Dark")}
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void logout()} data-testid="sign-out">
-          <LogOut /> Sign out
+          <LogOut /> {pick(locale, "সাইন আউট", "Sign out")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

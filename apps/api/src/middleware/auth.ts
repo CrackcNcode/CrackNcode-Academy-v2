@@ -6,17 +6,54 @@
 import type { NextFunction, Request, Response } from "express";
 import type { Actor } from "../core/context";
 import { forbidden, unauthenticated } from "../core/errors";
+import { impersonationRepo } from "../repositories/impersonation.repository";
 import { rbacRepo } from "../repositories/rbac.repository";
 import { userRepo } from "../repositories/user.repository";
 import { verifyAccessToken } from "../security/tokens";
+import { audit } from "../services/audit.service";
 
 export type AuthFailure = "MISSING" | "INVALID" | "BANNED" | "DEACTIVATED";
+
+const SENSITIVE_IMPERSONATION_PREFIXES = [
+  "/api/admin",
+  "/api/checkout",
+  "/api/payments",
+  "/api/billing/subscription/cancel",
+  "/api/billing/subscription/resume",
+  "/api/users/me",
+  "/api/auth/change-password",
+  "/api/auth/totp",
+  "/api/auth/logout-all",
+];
+
+function isSensitiveImpersonationPath(url: string): boolean {
+  const path = url.split("?")[0] ?? url;
+  return SENSITIVE_IMPERSONATION_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+}
 
 /** Resolve an access token to an Actor. Shared by HTTP middleware and the socket gateway. */
 export async function actorFromToken(token: string | null | undefined): Promise<{ actor: Actor } | { failure: AuthFailure }> {
   if (!token) return { failure: "MISSING" };
   const claims = verifyAccessToken(token);
   if (!claims) return { failure: "INVALID" };
+
+  let impersonation: Actor["impersonation"];
+  if (claims.imp) {
+    const imp = await impersonationRepo.findActiveById(claims.imp);
+    if (!imp || imp.target_user_id !== claims.sub || imp.admin_user_id !== claims.adm) {
+      return { failure: "INVALID" };
+    }
+    const adminUser = await userRepo.findAuthById(imp.admin_user_id);
+    if (!adminUser || adminUser.status !== "ACTIVE") {
+      return { failure: "INVALID" };
+    }
+    impersonation = {
+      sessionId: imp.id,
+      adminId: imp.admin_user_id,
+      mode: imp.mode === "INTERACTIVE" ? "INTERACTIVE" : "READ_ONLY",
+    };
+  }
+
   const user = await userRepo.findAuthById(claims.sub);
   if (!user || user.token_version !== claims.ver) return { failure: "INVALID" };
   if (user.status === "BANNED") return { failure: "BANNED" };
@@ -35,6 +72,7 @@ export async function actorFromToken(token: string | null | undefined): Promise<
       roles: access.roles,
       permissionKeys: new Set(access.permissionKeys),
       isSuperAdmin,
+      ...(impersonation ? { impersonation } : {}),
     },
   };
 }
@@ -52,7 +90,39 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
     if (result.failure === "DEACTIVATED") throw forbidden("This account is deactivated", "ACCOUNT_DEACTIVATED");
     throw unauthenticated(result.failure === "MISSING" ? "Sign in to continue" : "Session expired", result.failure === "MISSING" ? "UNAUTHENTICATED" : "TOKEN_INVALID");
   }
-  req.actor = result.actor;
+
+  const actor = result.actor;
+  if (actor.impersonation) {
+    const path = (req.originalUrl ?? req.url).split("?")[0] ?? "";
+    const isAuthLifecycle = path === "/api/auth/impersonation/exit" || path === "/api/auth/refresh" || path === "/api/auth/logout";
+
+    if (!isAuthLifecycle && isSensitiveImpersonationPath(path)) {
+      throw forbidden("This sensitive action is blocked while viewing as another user", "IMPERSONATION_RESTRICTED");
+    }
+
+    const isMutation = req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS";
+    if (isMutation && !isAuthLifecycle) {
+      if (actor.impersonation.mode === "READ_ONLY") {
+        throw forbidden("Viewing as user in read-only mode. Actions are disabled.", "IMPERSONATION_READ_ONLY");
+      }
+      // Record interactive actions performed during impersonation in the audit log.
+      void audit({
+        actorId: actor.impersonation.adminId,
+        action: "impersonation.action",
+        module: "impersonation",
+        entityType: "impersonation_session",
+        entityId: actor.impersonation.sessionId,
+        ip: req.ip ?? null,
+        data: {
+          method: req.method,
+          path,
+          targetUserId: actor.id,
+        },
+      }).catch(() => undefined);
+    }
+  }
+
+  req.actor = actor;
   next();
 }
 
@@ -66,12 +136,4 @@ export async function optionalAuth(req: Request, _res: Response, next: NextFunct
     req.actor = null;
   }
   next();
-}
-
-export function requireRole(...roles: Actor["role"][]) {
-  return (req: Request, _res: Response, next: NextFunction) => {
-    if (!req.actor) throw unauthenticated();
-    if (!roles.includes(req.actor.role)) throw forbidden();
-    next();
-  };
 }

@@ -2,14 +2,16 @@
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Shield, ShieldAlert, Trash2, UserCheck, UserX } from "lucide-react";
-import { Button, Dialog, DialogContent, DialogTitle, EmptyState, Input, Select, Skeleton, toast } from "@open-lms/ui";
+import { Eye, Plus, Shield, ShieldAlert, Trash2, UserCheck, UserX } from "lucide-react";
+import { Badge, Button, Dialog, DialogContent, DialogTitle, EmptyState, Input, Select, Skeleton, toast } from "@open-lms/ui";
 import type { ManagedUserRow, UserStatus } from "@open-lms/types";
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { STATUS_LABEL } from "@/lib/admin-ops";
 import { errorMessage } from "@/lib/errors";
 import { shortDate } from "@/lib/admin-ops";
 import { AdminPage, AreaGate, FilterBar, useAdminSession } from "../shell";
+import { ImpersonateDialog, type ImpersonateTarget } from "./impersonate-dialog";
 
 export function UsersManagementPage() {
   return (
@@ -21,12 +23,14 @@ export function UsersManagementPage() {
 
 function UsersInner() {
   const viewer = useAdminSession();
+  const { user: currentUser } = useAuth();
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [createOpen, setCreateOpen] = useState(false);
   const [roleTarget, setRoleTarget] = useState<ManagedUserRow | null>(null);
+  const [impersonateTarget, setImpersonateTarget] = useState<ImpersonateTarget | null>(null);
   const [confirmAction, setConfirmAction] = useState<{ user: ManagedUserRow; action: "SUSPEND" | "ACTIVATE" | "DELETE" } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -39,7 +43,7 @@ function UsersInner() {
         roleId: roleFilter === "all" ? undefined : roleFilter,
       }),
   });
-  const rolesQ = useQuery({ queryKey: ["admin", "rbac-roles"], queryFn: () => api().admin.roles() });
+  const rolesQ = useQuery({ queryKey: ["admin", "rbac-roles", "ACTIVE"], queryFn: () => api().admin.roles({ status: "ACTIVE" }) });
   const deptsQ = useQuery({ queryKey: ["admin", "org-departments"], queryFn: () => api().admin.departments(), enabled: viewer.can("departments") || viewer.can("employees") });
 
   const refresh = () => {
@@ -65,6 +69,7 @@ function UsersInner() {
   const canCreate = viewer.canPerm("users.create") || viewer.canPerm("users.manage");
   const canAssignRoles = viewer.canPerm("users.assign") || viewer.canPerm("roles.manage");
   const canManage = viewer.canPerm("users.manage") || viewer.canPerm("users.edit");
+  const canImpersonate = viewer.isSuperAdmin || viewer.canPerm("users.impersonate");
 
   return (
     <AdminPage
@@ -156,14 +161,25 @@ function UsersInner() {
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{u.departmentName ?? "—"}</td>
                     <td className="px-4 py-3">
-                      <span className="inline-flex rounded-full bg-muted px-2.5 py-0.5 text-[11.5px] font-semibold text-foreground">
+                      <Badge tone={u.status === "ACTIVE" ? "success" : u.status === "SUSPENDED" ? "warning" : "danger"}>
                         {STATUS_LABEL[u.status]}
-                      </span>
+                      </Badge>
                     </td>
                     <td className="px-4 py-3 text-[12px] text-muted-foreground">{u.totpEnabled ? "2FA On" : "Off"}</td>
                     <td className="px-4 py-3 text-muted-foreground">{shortDate(u.createdAt)}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1.5">
+                        {canImpersonate && !isTargetSuper && u.id !== currentUser?.id && u.status !== "BANNED" && u.status !== "DEACTIVATED" ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setImpersonateTarget(u)}
+                            title="View as User"
+                            data-testid={`view-as-user-${u.username}`}
+                          >
+                            <Eye className="size-3.5" /> View as User
+                          </Button>
+                        ) : null}
                         {canAssignRoles && !protectedFromViewer ? (
                           <Button size="sm" variant="outline" onClick={() => setRoleTarget(u)}>
                             <Shield /> Roles
@@ -219,6 +235,8 @@ function UsersInner() {
         />
       ) : null}
 
+      <ImpersonateDialog target={impersonateTarget} onClose={() => setImpersonateTarget(null)} />
+
       <Dialog open={!!confirmAction} onOpenChange={(o) => !o && setConfirmAction(null)}>
         <DialogContent className="max-w-md p-6">
           <DialogTitle className="font-display text-lg font-bold">
@@ -252,7 +270,7 @@ function CreateUserDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  roles: { id: string; slug: string; name: string; color: string }[];
+  roles: { id: string; slug: string; name: string; color: string; status: string }[];
   departments: { id: string; name: string }[];
   isSuperAdmin: boolean;
   onCreated: () => void;
@@ -267,7 +285,7 @@ function CreateUserDialog({
   const [createEmployee, setCreateEmployee] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const availableRoles = roles.filter((r) => isSuperAdmin || r.slug !== "super_admin");
+  const availableRoles = roles.filter((r) => r.status === "ACTIVE" && (isSuperAdmin || r.slug !== "super_admin"));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -333,7 +351,7 @@ function CreateUserDialog({
                     key={r.id}
                     type="button"
                     onClick={() => setSelectedRoles((prev) => (on ? prev.filter((x) => x !== r.id) : [...prev, r.id]))}
-                    className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${on ? "border-primary bg-primary text-white" : "border-border bg-ground-2 text-foreground"}`}
+                    className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-ground-2 text-foreground"}`}
                   >
                     {r.name}
                   </button>
@@ -374,7 +392,7 @@ function AssignRolesDialog({
   user, roles, isSuperAdmin, onClose, onSaved,
 }: {
   user: ManagedUserRow;
-  roles: { id: string; slug: string; name: string; color: string }[];
+  roles: { id: string; slug: string; name: string; color: string; status: string }[];
   isSuperAdmin: boolean;
   onClose: () => void;
   onSaved: () => void;
@@ -403,7 +421,7 @@ function AssignRolesDialog({
         <p className="mt-1 text-xs text-muted-foreground">Changing roles immediately refreshes the user&apos;s active sessions.</p>
         <div className="mt-4 space-y-2">
           {roles
-            .filter((r) => isSuperAdmin || r.slug !== "super_admin")
+            .filter((r) => r.status === "ACTIVE" && (isSuperAdmin || r.slug !== "super_admin"))
             .map((r) => {
               const checked = selected.includes(r.id);
               return (

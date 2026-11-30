@@ -11,9 +11,11 @@ import { useCounts } from "@/lib/hooks/queries";
 import { qk } from "@/lib/query-keys";
 import { NotificationItem } from "@/components/notifications/notification-item";
 import { useState } from "react";
+import { formatNumber, pick, useLocale } from "@/lib/i18n";
 
 export function NotificationsBell() {
   const [open, setOpen] = useState(false);
+  const { locale } = useLocale();
   const count = useCounts().data?.notifications ?? 0;
   const qc = useQueryClient();
   const list = useInfiniteQuery({
@@ -37,7 +39,20 @@ export function NotificationsBell() {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <span className="relative inline-flex">
-          <IconButton label={count ? `Notifications, ${count} unread` : "Notifications"} variant="ghost" size="md" data-testid="notifications-bell">
+          <IconButton
+            label={
+              count
+                ? pick(
+                    locale,
+                    `বিজ্ঞপ্তি, ${formatNumber(count, "bn")}টি অপঠিত`,
+                    `Notifications, ${count} unread`,
+                  )
+                : pick(locale, "বিজ্ঞপ্তি", "Notifications")
+            }
+            variant="ghost"
+            size="md"
+            data-testid="notifications-bell"
+          >
             <Bell />
           </IconButton>
           <CountBadge count={count} className="absolute -right-1 -top-1" />
@@ -45,9 +60,9 @@ export function NotificationsBell() {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(380px,calc(100vw-24px))] p-0" data-testid="notifications-dropdown">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <p className="font-display text-base font-semibold">Notifications</p>
+          <p className="font-display text-base font-semibold">{pick(locale, "বিজ্ঞপ্তি", "Notifications")}</p>
           <Button variant="link" size="sm" onClick={() => readAll.mutate()} disabled={!count}>
-            Mark all as read
+            {pick(locale, "সব পঠিত হিসেবে চিহ্নিত করুন", "Mark all as read")}
           </Button>
         </div>
         <div className="max-h-[60vh] overflow-y-auto p-1">
@@ -64,14 +79,16 @@ export function NotificationsBell() {
               ))}
             </div>
           ) : items.length === 0 ? (
-            <p className="px-4 py-10 text-center text-sm text-muted-foreground">You are all caught up.</p>
+            <p className="px-4 py-10 text-center text-sm text-muted-foreground">
+              {pick(locale, "কোনো নতুন বিজ্ঞপ্তি নেই।", "You are all caught up.")}
+            </p>
           ) : (
             items.map((n) => <NotificationItem key={n.id} n={n} compact onNavigate={() => setOpen(false)} />)
           )}
         </div>
         <div className="border-t border-border p-2">
           <Button asChild variant="ghost" block size="sm" onClick={() => setOpen(false)}>
-            <Link href="/notifications">See all notifications</Link>
+            <Link href="/notifications">{pick(locale, "সব বিজ্ঞপ্তি দেখুন", "See all notifications")}</Link>
           </Button>
         </div>
       </PopoverContent>

@@ -108,6 +108,11 @@ export async function putPlanPrices(req: Request, res: Response) {
   res.json(await admin.putPlanPrices(actorOf(req), parse(idParam, req.params).id, parse(planPrices, req.body).prices, ip(req)));
 }
 
+export async function deletePlan(req: Request, res: Response) {
+  await admin.deletePlan(actorOf(req), parse(idParam, req.params).id, ip(req));
+  res.status(204).end();
+}
+
 export async function bundles(req: Request, res: Response) {
   res.json(await admin.listBundlesAdmin(actorOf(req), parse(bundleQuery, req.query)));
 }
@@ -126,6 +131,11 @@ export async function updateBundle(req: Request, res: Response) {
 
 export async function putBundlePrices(req: Request, res: Response) {
   res.json(await admin.putBundlePrices(actorOf(req), parse(idParam, req.params).id, parse(bundlePrices, req.body).prices, ip(req)));
+}
+
+export async function deleteBundle(req: Request, res: Response) {
+  await admin.deleteBundle(actorOf(req), parse(idParam, req.params).id, ip(req));
+  res.status(204).end();
 }
 
 export async function coupons(req: Request, res: Response) {

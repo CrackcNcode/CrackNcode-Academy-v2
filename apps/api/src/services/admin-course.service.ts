@@ -68,7 +68,15 @@ export async function getCourse(actor: Actor, id: string): Promise<AdminCourse> 
 
 export async function createCourse(actor: Actor, input: { title: string; slug?: string }, meta: RequestMeta): Promise<AdminCourse> {
   requireArea(actor, "courses");
-  if (actor.role !== "INSTRUCTOR" && actor.role !== "ADMIN") throw forbidden("Only instructors and admins create courses", "COURSE_CREATE_FORBIDDEN");
+  if (
+    actor.role !== "INSTRUCTOR" &&
+    actor.role !== "ADMIN" &&
+    actor.role !== "SUPER_ADMIN" &&
+    !actor.permissionKeys?.has("courses.create") &&
+    !actor.permissionKeys?.has("courses.manage")
+  ) {
+    throw forbidden("Only instructors and admins create courses", "COURSE_CREATE_FORBIDDEN");
+  }
   if (input.slug !== undefined && !isCourseSlug(input.slug)) throw badRequest("A slug is 3 to 60 lower-case letters, digits and single hyphens", "INVALID_SLUG");
 
   for (let attempt = 0; ; attempt++) {
@@ -126,7 +134,14 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 export async function updateCourse(actor: Actor, id: string, patch: CoursePatch, meta: RequestMeta): Promise<AdminCourse> {
   const touchesSettings = SETTINGS_FIELDS.some((f) => patch[f] !== undefined);
   await courseRights(actor, id, touchesSettings ? "manage" : "edit");
-  if (patch.featured !== undefined && actor.role !== "ADMIN") throw forbidden("Only admins feature courses", "COURSE_ROLE_REQUIRED");
+  if (
+    patch.featured !== undefined &&
+    actor.role !== "ADMIN" &&
+    actor.role !== "SUPER_ADMIN" &&
+    !actor.permissionKeys?.has("courses.manage")
+  ) {
+    throw forbidden("Only admins feature courses", "COURSE_ROLE_REQUIRED");
+  }
   if (patch.slug !== undefined && !isCourseSlug(patch.slug)) throw badRequest("A slug is 3 to 60 lower-case letters, digits and single hyphens", "INVALID_SLUG");
 
   try {

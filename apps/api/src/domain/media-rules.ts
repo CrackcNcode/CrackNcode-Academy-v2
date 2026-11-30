@@ -130,6 +130,7 @@ const PURPOSE_KINDS: Record<UploadPurpose, UploadKind[]> = {
   LECTURE_PDF: ["PDF"],
   LECTURE_RESOURCE: ["PDF", "DOCUMENT", "IMAGE", "ARCHIVE", "AUDIO"],
   SUBMISSION: ["PDF", "DOCUMENT", "IMAGE", "ARCHIVE", "AUDIO", "VIDEO"],
+  APPLICATION_DOC: ["PDF", "DOCUMENT", "IMAGE"],
 };
 
 export const ALLOWED_MIME_TYPES = Object.keys(RULES);

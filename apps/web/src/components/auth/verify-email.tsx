@@ -8,15 +8,17 @@ import { Button, Field, Input, Spinner, toast } from "@open-lms/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
+import { pick, useLocale } from "@/lib/i18n";
 import { takeAfterVerify } from "@/lib/navigation";
 import { AuthHeading } from "./auth-shell";
 
 export function VerifyEmail() {
+  const { locale } = useLocale();
   const token = useSearchParams().get("token") ?? "";
   const router = useRouter();
   const { acceptSession } = useAuth();
   const [state, setState] = useState<"working" | "failed">(token ? "working" : "failed");
-  const [error, setError] = useState<string>(token ? "" : "This link is missing its token.");
+  const [error, setError] = useState<string>(token ? "" : pick(locale, "এই লিঙ্কে টোকেন নেই।", "This link is missing its token."));
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const once = useRef(false);
@@ -28,20 +30,23 @@ export function VerifyEmail() {
       .auth.verifyEmail(token)
       .then((r) => {
         acceptSession(r);
-        toast.success({ title: "Email confirmed", description: "Your account is ready." });
+        toast.success({
+          title: pick(locale, "ইমেইল নিশ্চিত হয়েছে", "Email confirmed"),
+          description: pick(locale, "আপনার অ্যাকাউন্ট প্রস্তুত।", "Your account is ready."),
+        });
         router.replace(takeAfterVerify());
       })
       .catch((e) => {
-        setError(errorMessage(e));
+        setError(errorMessage(e, locale));
         setState("failed");
       });
-  }, [token, acceptSession, router]);
+  }, [token, acceptSession, router, locale]);
 
   if (state === "working") {
     return (
       <div className="flex flex-col items-center gap-3 py-6 text-center">
         <Spinner size="lg" />
-        <p className="text-sm text-muted-foreground">Confirming your email...</p>
+        <p className="text-sm text-muted-foreground">{pick(locale, "আপনার ইমেইল যাচাই করা হচ্ছে...", "Confirming your email...")}</p>
       </div>
     );
   }
@@ -51,9 +56,18 @@ export function VerifyEmail() {
       <div className="mb-4 flex size-11 items-center justify-center rounded-full bg-warning-soft text-warning-soft-foreground">
         <MailWarning className="size-5" />
       </div>
-      <AuthHeading title="That link did not work" description={error || "The link may have expired or already been used."} />
+      <AuthHeading
+        title={pick(locale, "লিঙ্কটি কাজ করেনি", "That link did not work")}
+        description={error || pick(locale, "লিঙ্কটির মেয়াদ শেষ হয়ে থাকতে পারে বা ইতিমধ্যেই ব্যবহৃত হয়েছে।", "The link may have expired or already been used.")}
+      />
       {sent ? (
-        <p className="text-sm text-muted-foreground">If that address has an account waiting for confirmation, a new link is on its way.</p>
+        <p className="text-sm text-muted-foreground">
+          {pick(
+            locale,
+            "যদি এই ঠিকানায় কোনো অ্যাকাউন্ট যাচাইয়ের অপেক্ষায় থাকে, তবে নতুন একটি লিঙ্ক পাঠানো হয়েছে।",
+            "If that address has an account waiting for confirmation, a new link is on its way.",
+          )}
+        </p>
       ) : (
         <form
           onSubmit={async (e) => {
@@ -67,17 +81,17 @@ export function VerifyEmail() {
             setSent(true);
           }}
         >
-          <Field label="Email" htmlFor="resend-email">
+          <Field label={pick(locale, "ইমেইল", "Email")} htmlFor="resend-email">
             <Input id="resend-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
           </Field>
           <Button type="submit" block className="mt-4" disabled={!email.includes("@")}>
-            Send a new link
+            {pick(locale, "নতুন লিঙ্ক পাঠান", "Send a new link")}
           </Button>
         </form>
       )}
       <p className="mt-5 text-center text-sm">
         <Link href="/login" className="font-semibold text-link hover:underline">
-          Back to sign in
+          {pick(locale, "সাইন ইনে ফিরে যান", "Back to sign in")}
         </Link>
       </p>
     </div>

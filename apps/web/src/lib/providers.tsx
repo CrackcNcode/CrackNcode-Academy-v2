@@ -5,9 +5,11 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@ta
 import { isApiError } from "@open-lms/api-client";
 import { Toaster, TooltipProvider, toast } from "@open-lms/ui";
 import { AuthProvider } from "./auth";
-import { LocaleProvider } from "./i18n";
+import { LocaleProvider, type Locale } from "./i18n";
 import { errorMessage, isQuietError } from "./errors";
 import { applyTheme, useTheme } from "./stores/theme";
+import { useAcademyMeta } from "./meta";
+import { ImpersonationBanner } from "@/components/shell/impersonation-banner";
 
 export function makeQueryClient() {
   return new QueryClient({
@@ -58,15 +60,45 @@ function ThemeHydrator() {
   return null;
 }
 
-export function Providers({ children }: { children: ReactNode }) {
+function FaviconSync() {
+  const faviconUrl = useAcademyMeta().data?.faviconUrl ?? null;
+  useEffect(() => {
+    const href = faviconUrl || "/brand/crackncode-symbol.png";
+    const rels = ["icon", "shortcut icon", "apple-touch-icon"];
+    for (const rel of rels) {
+      let link = document.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
+      if (!link) {
+        link = document.createElement("link");
+        link.rel = rel;
+        document.head.appendChild(link);
+      }
+      if (link.href !== new URL(href, window.location.origin).href) {
+        link.href = href;
+      }
+    }
+  }, [faviconUrl]);
+  return null;
+}
+
+export function Providers({
+  children,
+  initialLocale = "bn",
+}: {
+  children: ReactNode;
+  initialLocale?: Locale;
+}) {
   const [client] = useState(makeQueryClient);
   return (
     <QueryClientProvider client={client}>
       <TooltipProvider delayDuration={400}>
-        <LocaleProvider>
-          <AuthProvider>{children}</AuthProvider>
+        <LocaleProvider initialLocale={initialLocale}>
+          <AuthProvider>
+            <ImpersonationBanner />
+            {children}
+          </AuthProvider>
         </LocaleProvider>
         <ThemeHydrator />
+        <FaviconSync />
         <Toaster />
       </TooltipProvider>
     </QueryClientProvider>

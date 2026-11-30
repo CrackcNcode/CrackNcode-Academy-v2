@@ -1,10 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
-import { Package, Plus } from "lucide-react";
-import { Button } from "@open-lms/ui";
+import { useMemo, useState } from "react";
+import { Package, Plus, Trash2 } from "lucide-react";
+import { Button, IconButton, toast } from "@open-lms/ui";
+import { useQueryClient } from "@tanstack/react-query";
 import type { AdminBundle, AdminPlan } from "@open-lms/types";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { api } from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
 import { usePagedList } from "@/lib/hooks/queries";
 import { formatMoney } from "@/lib/money";
 import { qk } from "@/lib/query-keys";
@@ -46,7 +49,9 @@ export function AdminPlans() {
 
 function PlansTable({ open, onTab }: { open: string | null; onTab: (v: View) => void }) {
   const url = useUrlState();
+  const qc = useQueryClient();
   const q = usePlansList();
+  const [deleteTarget, setDeleteTarget] = useState<AdminPlan | null>(null);
   const rows = useMemo(() => [...(q.data ?? [])].sort((a, b) => a.position - b.position || a.name.localeCompare(b.name)), [q.data]);
   const columns = useMemo<Column<AdminPlan>[]>(
     () => [
@@ -66,6 +71,27 @@ function PlansTable({ open, onTab }: { open: string | null; onTab: (v: View) => 
       { key: "trial", header: "Trial", hideBelow: "lg", cell: (r) => (r.trialDays ? `${r.trialDays} days` : <span className="text-subtle-foreground">None</span>) },
       { key: "subs", header: "Active subscribers", align: "right", sortValue: (r) => r.activeSubscribers, cell: (r) => n(r.activeSubscribers) },
       { key: "position", header: "Order", align: "right", hideBelow: "lg", sortValue: (r) => r.position, cell: (r) => r.position },
+      {
+        key: "actions",
+        header: "",
+        align: "right",
+        cell: (r) => (
+          <IconButton
+            type="button"
+            variant="ghost"
+            size="sm"
+            label={`Delete ${r.name}`}
+            className="text-muted-foreground hover:text-danger"
+            onClick={(e) => {
+              e.stopPropagation();
+              setDeleteTarget(r);
+            }}
+            data-testid={`plan-delete-${r.slug}`}
+          >
+            <Trash2 />
+          </IconButton>
+        ),
+      },
     ],
     [],
   );
@@ -89,13 +115,42 @@ function PlansTable({ open, onTab }: { open: string | null; onTab: (v: View) => 
         testId="plans-table"
       />
       <PlanSheet open={open === "new" || !!plan} plan={plan} onClose={() => url.set({ open: null })} onCreated={(p) => url.set({ open: p.id })} />
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(o) => !o && setDeleteTarget(null)}
+        title={deleteTarget ? `Delete "${deleteTarget.name}"?` : "Delete plan?"}
+        description={
+          deleteTarget && deleteTarget.activeSubscribers > 0
+            ? `This plan has ${deleteTarget.activeSubscribers} active subscriber(s). Plans with subscriptions or order history cannot be deleted — archive it instead.`
+            : "This permanently removes the plan, its prices, and any coupon targets. Plans with existing subscriptions or order history cannot be deleted."
+        }
+        confirmLabel="Delete plan"
+        destructive
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          try {
+            await api().adminCommerce.deletePlan(deleteTarget.id);
+            qc.setQueryData<AdminPlan[]>(qk.admin.list("plans"), (old) => (old ? old.filter((p) => p.id !== deleteTarget.id) : old));
+            void qc.invalidateQueries({ queryKey: qk.admin.list("plans") });
+            void qc.invalidateQueries({ queryKey: ["plans"] });
+            if (open === deleteTarget.id) url.set({ open: null });
+            toast.success({ title: `Deleted "${deleteTarget.name}".` });
+          } catch (err) {
+            toast.error({ title: errorMessage(err) });
+            throw err;
+          }
+        }}
+        testId="plan-row-delete-confirm"
+      />
     </>
   );
 }
 
 function BundlesTable({ open, onTab }: { open: string | null; onTab: (v: View) => void }) {
   const url = useUrlState();
+  const qc = useQueryClient();
   const q = url.get("q");
+  const [deleteTarget, setDeleteTarget] = useState<AdminBundle | null>(null);
   const list = usePagedList<AdminBundle>({
     queryKey: qk.admin.list("bundles", { q }),
     fetchPage: (cursor) => api().adminCommerce.bundles({ q: q || undefined, cursor, limit: 30 }),
@@ -130,6 +185,27 @@ function BundlesTable({ open, onTab }: { open: string | null; onTab: (v: View) =
           return ps.length ? ps.map((p) => formatMoney(p.amount, { compact: true })).join(" · ") : <span className="text-subtle-foreground">No prices</span>;
         },
       },
+      {
+        key: "actions",
+        header: "",
+        align: "right",
+        cell: (r) => (
+          <IconButton
+            type="button"
+            variant="ghost"
+            size="sm"
+            label={`Delete ${r.title}`}
+            className="text-muted-foreground hover:text-danger"
+            onClick={(e) => {
+              e.stopPropagation();
+              setDeleteTarget(r);
+            }}
+            data-testid={`bundle-delete-${r.slug}`}
+          >
+            <Trash2 />
+          </IconButton>
+        ),
+      },
     ],
     [],
   );
@@ -157,6 +233,29 @@ function BundlesTable({ open, onTab }: { open: string | null; onTab: (v: View) =
         empty={{ icon: <Package />, title: q ? "No bundles match" : "No bundles yet", description: q ? "Try another title." : "Sell several courses together, usually for less than buying them one by one." }}
         testId="bundles-table"
         {...pagedTable(list)}
+      />
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(o) => !o && setDeleteTarget(null)}
+        title={deleteTarget ? `Delete "${deleteTarget.title}"?` : "Delete bundle?"}
+        description="This permanently removes the bundle, its course associations, prices, and coupon targets. Bundles with existing purchase history cannot be deleted and should be archived instead."
+        confirmLabel="Delete bundle"
+        destructive
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          try {
+            await api().adminCommerce.deleteBundle(deleteTarget.id);
+            qc.removeQueries({ queryKey: qk.admin.detail("bundles", deleteTarget.id) });
+            void qc.invalidateQueries({ queryKey: qk.admin.list("bundles") });
+            void qc.invalidateQueries({ queryKey: qk.bundles });
+            if (open === deleteTarget.id) url.set({ open: null });
+            toast.success({ title: `Deleted "${deleteTarget.title}".` });
+          } catch (err) {
+            toast.error({ title: errorMessage(err) });
+            throw err;
+          }
+        }}
+        testId="bundle-row-delete-confirm"
       />
       <BundleSheet id={open} onClose={() => url.set({ open: null })} onCreated={(b) => url.set({ open: b.id })} />
     </>

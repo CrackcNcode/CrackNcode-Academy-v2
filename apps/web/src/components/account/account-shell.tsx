@@ -6,14 +6,15 @@ import { NativeSelect, cn } from "@open-lms/ui";
 import { Page } from "@/components/shell/layouts";
 import { useMe } from "@/lib/auth";
 import { dateOnly } from "@/lib/billing";
+import { intlLocale, pick, useLocale } from "@/lib/i18n";
 
 export const ACCOUNT_SECTIONS = [
-  { id: "profile", label: "Profile" },
-  { id: "security", label: "Security" },
-  { id: "notifications", label: "Notifications" },
-  { id: "orders", label: "Orders" },
-  { id: "subscription", label: "Subscription" },
-  { id: "privacy", label: "Privacy and data" },
+  { id: "profile", label: "Profile", labelBn: "প্রোফাইল" },
+  { id: "security", label: "Security", labelBn: "নিরাপত্তা" },
+  { id: "notifications", label: "Notifications", labelBn: "বিজ্ঞপ্তি" },
+  { id: "orders", label: "Orders", labelBn: "অর্ডার" },
+  { id: "subscription", label: "Subscription", labelBn: "সাবস্ক্রিপশন" },
+  { id: "privacy", label: "Privacy and data", labelBn: "গোপনীয়তা ও ডেটা" },
 ] as const;
 
 export type AccountSectionId = (typeof ACCOUNT_SECTIONS)[number]["id"];
@@ -31,28 +32,36 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const me = useMe();
+  const { locale } = useLocale();
+  const intl = intlLocale(locale);
   const active = sectionOf(pathname);
   const purgeOn = me.deletionRequestedAt ? new Date(new Date(me.deletionRequestedAt).getTime() + DELETION_GRACE_DAYS * 86_400_000).toISOString() : null;
   return (
     <Page>
       {purgeOn ? (
         <div role="status" className="mb-6 border-l-2 border-danger pl-4 text-[14.5px]" data-testid="deletion-pending">
-          <p className="font-semibold">This account is scheduled for deletion</p>
+          <p className="font-semibold">{pick(locale, "এই অ্যাকাউন্টটি মুছে ফেলার জন্য নির্ধারিত", "This account is scheduled for deletion")}</p>
           <p className="mt-0.5 text-muted-foreground">
-            You asked to delete it on {dateOnly(me.deletionRequestedAt)}. It will be erased after {dateOnly(purgeOn)} unless you cancel by signing in again.
+            {pick(
+              locale,
+              `আপনি ${dateOnly(me.deletionRequestedAt, intl)} তারিখে এটি মুছে ফেলার অনুরোধ করেছেন। পুনরায় সাইন ইন করে বাতিল না করলে ${dateOnly(purgeOn, intl)} তারিখের পর ডেটা মুছে যাবে।`,
+              `You asked to delete it on ${dateOnly(me.deletionRequestedAt, intl)}. It will be erased after ${dateOnly(purgeOn, intl)} unless you cancel by signing in again.`,
+            )}
           </p>
         </div>
       ) : null}
-      <p className="mb-6 text-[12.5px] font-semibold uppercase tracking-[0.08em] text-primary">Account</p>
+      <p className="mb-6 text-[12.5px] font-semibold uppercase tracking-[0.08em] text-primary">
+        {pick(locale, "অ্যাকাউন্ট", "Account")}
+      </p>
       <div className="flex flex-col gap-8 md:flex-row md:gap-12">
-        <nav aria-label="Account sections" className="md:w-52 md:shrink-0">
+        <nav aria-label={pick(locale, "অ্যাকাউন্ট সেকশন", "Account sections")} className="md:w-52 md:shrink-0">
           <label htmlFor="account-section-select" className="sr-only">
-            Section
+            {pick(locale, "সেকশন", "Section")}
           </label>
           <NativeSelect id="account-section-select" className="md:hidden" value={active} onChange={(e) => router.push(`/account/${e.target.value}`)} data-testid="account-nav-select">
             {ACCOUNT_SECTIONS.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.label}
+                {pick(locale, s.labelBn, s.label)}
               </option>
             ))}
           </NativeSelect>
@@ -71,7 +80,7 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
                     )}
                   >
                     <span aria-hidden className={cn("absolute inset-y-1.5 left-0 w-0.5 rounded-full", on ? "bg-ink" : "bg-transparent")} />
-                    {s.label}
+                    {pick(locale, s.labelBn, s.label)}
                   </Link>
                 </li>
               );

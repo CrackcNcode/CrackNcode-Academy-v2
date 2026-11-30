@@ -1,9 +1,9 @@
 /** Admin operations endpoints (admin.routes.ts). See docs/api/rest-contract.md "Admin: operations". */
 import type {
   AdminCertificateRow, AdminDownloadRow, AdminEnrollment, AdminLearnerDetail, AdminSession, AdminStats, AdminUserRow, AuditEntry,
-  CertificateTemplateDto, CreateCertificateTemplateInput, DepartmentDto, EmployeeDto, EmploymentStatus, IntegrationStatus,
+  AuthResult, CertificateTemplateDto, CreateCertificateTemplateInput, DepartmentDto, EmployeeDto, EmploymentStatus, ImpersonationSessionRow, IntegrationStatus,
   LmsSettings, ManagedUserRow, Page, PermissionDto, PermissionHistoryDto, RoleDashboardDto, RoleDto, RoleStatus, StaffRow,
-  TaskAttachment, TaskCommentDto, TaskDto, TaskPriority, TaskStatus, UpdateCertificateTemplateInput, UserRole, UserStatus,
+  StartImpersonationInput, TaskAttachment, TaskCommentDto, TaskDto, TaskPriority, TaskStatus, UpdateCertificateTemplateInput, UserRole, UserStatus,
   VideoAccessLogDto, VideoAccessSeverity, VideoPlaybackSessionDto, VideoSecuritySettings,
 } from "@open-lms/types";
 import { enc, type Helpers, type PageQuery } from "./helpers";
@@ -103,7 +103,8 @@ export function adminEndpoints(h: Helpers) {
       audit: (q?: AdminAuditQuery) => get<Page<AuditEntry>>("/admin/audit", pq(q)),
 
       // Dynamic RBAC, User Management, Org & Task Management
-      roles: () => get<RoleDto[]>("/admin/rbac/roles"),
+      roles: (opts?: { status?: "ACTIVE" | "INACTIVE" }) =>
+        get<RoleDto[]>(`/admin/rbac/roles${opts?.status ? `?status=${enc(opts.status)}` : ""}`),
       createRole: (body: { name: string; description?: string | null; color?: string; departmentId?: string | null; permissionKeys?: string[] }) =>
         post<RoleDto>("/admin/rbac/roles", body),
       updateRole: (id: string, body: { name?: string; description?: string | null; color?: string; departmentId?: string | null; status?: RoleStatus }) =>
@@ -126,6 +127,10 @@ export function adminEndpoints(h: Helpers) {
       }) => post<ManagedUserRow>("/admin/rbac/users", body),
       setUserRoles: (userId: string, roleIds: string[]) => put<ManagedUserRow>(`/admin/rbac/users/${enc(userId)}/roles`, { roleIds }),
       setUserStatus: (userId: string, action: "SUSPEND" | "ACTIVATE" | "DELETE") => post(`/admin/rbac/users/${enc(userId)}/status`, { action }),
+
+      startImpersonation: (body: StartImpersonationInput) =>
+        h.http.request<AuthResult>("POST", "/admin/impersonate/start", { body, withCredentials: true }),
+      impersonationHistory: (limit = 50) => get<ImpersonationSessionRow[]>("/admin/impersonation-history", pq({ limit })),
 
       departments: () => get<DepartmentDto[]>("/admin/org/departments"),
       createDepartment: (body: { name: string; description?: string | null; headUserId?: string | null }) =>

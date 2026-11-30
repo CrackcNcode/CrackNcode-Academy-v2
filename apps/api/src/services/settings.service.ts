@@ -10,7 +10,7 @@ import { db, type Executor } from "../db/kysely";
 export const DEFAULT_SETTINGS: LmsSettings = {
   academyName: config.PRODUCT_NAME,
   tagline: "Learn by doing, at your own pace.",
-  logoUploadId: null,
+  faviconUploadId: null,
   registration: "OPEN",
   supportEmail: null,
   currencies: { enabled: ["USD"], default: "USD" },

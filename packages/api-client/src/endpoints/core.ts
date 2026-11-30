@@ -59,6 +59,7 @@ export function coreEndpoints(h: Helpers) {
     resendVerification: (email: string) => http.request<void>("POST", "/auth/resend-verification", { body: { email }, noRefresh: true }),
     login: (body: LoginInput) => http.request<LoginResult>("POST", "/auth/login", { body, withCredentials: true, noRefresh: true }),
     refresh: () => http.refreshSession(),
+    exitImpersonation: () => http.request<AuthResult | null>("POST", "/auth/impersonation/exit", { withCredentials: true, noRefresh: true }),
     logout: () => http.request<void>("POST", "/auth/logout", { withCredentials: true, noRefresh: true }),
     logoutAll: () => http.request<void>("POST", "/auth/logout-all", { withCredentials: true }),
     forgotPassword: (email: string) => http.request<void>("POST", "/auth/forgot-password", { body: { email }, noRefresh: true }),

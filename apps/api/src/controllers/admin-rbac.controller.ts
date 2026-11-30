@@ -6,8 +6,10 @@ import { z } from "zod";
 import { TASK_PRIORITIES, TASK_STATUSES } from "@open-lms/types";
 import { id, idParam, parse, text } from "../core/validate";
 import { actorOf, meta } from "../middleware/http";
+import * as impersonation from "../services/impersonation.service";
 import * as org from "../services/org-tasks.service";
 import * as rbac from "../services/rbac-admin.service";
+import { cookieOptions, IMPERSONATION_COOKIE } from "./auth.controller";
 
 const roleStatus = z.enum(["ACTIVE", "INACTIVE"]);
 const empStatus = z.enum(["ACTIVE", "ON_LEAVE", "TERMINATED"]);
@@ -16,7 +18,8 @@ const entityId = () => z.string().regex(/^(?:[0-9A-HJKMNP-TV-Z]{26}|(?:role|dept
 const entityIdParam = z.object({ id: entityId() });
 
 export async function listRoles(req: Request, res: Response) {
-  res.json(await rbac.listRoles(actorOf(req)));
+  const query = parse(z.object({ status: roleStatus.optional() }), req.query);
+  res.json(await rbac.listRoles(actorOf(req), query.status));
 }
 
 export async function createRole(req: Request, res: Response) {
@@ -282,4 +285,24 @@ export async function addTaskComment(req: Request, res: Response) {
 
 export async function dashboard(req: Request, res: Response) {
   res.json(await org.roleDashboard(actorOf(req)));
+}
+
+export async function startImpersonation(req: Request, res: Response) {
+  const body = parse(
+    z.object({
+      targetUserId: id(),
+      reason: text(500, 3),
+      mode: z.enum(["READ_ONLY", "INTERACTIVE"]).optional(),
+    }).strict(),
+    req.body,
+  );
+  const started = await impersonation.startImpersonation(actorOf(req), body, meta(req));
+  const { impersonationToken, impersonationExpiresAt, ...authResult } = started;
+  res.cookie(IMPERSONATION_COOKIE, impersonationToken, cookieOptions(impersonationExpiresAt));
+  res.status(200).json(authResult);
+}
+
+export async function impersonationHistory(req: Request, res: Response) {
+  const q = parse(z.object({ limit: z.coerce.number().int().min(1).max(100).optional() }).strict(), req.query);
+  res.json(await impersonation.listImpersonationHistory(actorOf(req), q.limit));
 }

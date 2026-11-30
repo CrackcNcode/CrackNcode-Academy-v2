@@ -27,6 +27,7 @@ const TOOLS = [
   "React",
   "Next.js",
   "Node.js",
+  "TypeScript",
   "PostgreSQL",
   "Git",
   "Figma",
@@ -374,15 +375,32 @@ function Hero() {
 
 function ToolsStrip() {
   return (
-    <div className="border-b border-ink/20 bg-ground-2 py-4">
-      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-center gap-x-8 gap-y-2 px-4 sm:px-6">
-        {TOOLS.map((tool) => (
-          <span
-            key={tool}
-            className="font-mono text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+    <div
+      className="overflow-hidden border-b border-ink/20 bg-ground-2 py-5"
+      aria-label="Technologies covered"
+    >
+      <div className="ticker-track items-center" data-testid="tools-ticker">
+        {[0, 1].map((dup) => (
+          <div
+            key={dup}
+            aria-hidden={dup === 1 || undefined}
+            className="flex shrink-0 items-center gap-8 pr-8 sm:gap-12 sm:pr-12"
           >
-            {tool}
-          </span>
+            {TOOLS.map((tool, idx) => (
+              <span
+                key={`${dup}-${tool}`}
+                className="inline-flex shrink-0 items-center gap-8 whitespace-nowrap font-mono text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:gap-12"
+              >
+                <span
+                  className="tech-float-item"
+                  style={{ animationDelay: `${(idx * 0.28).toFixed(2)}s` }}
+                >
+                  {tool}
+                </span>
+                <span className="size-1 rounded-full bg-muted-foreground/40" aria-hidden />
+              </span>
+            ))}
+          </div>
         ))}
       </div>
     </div>

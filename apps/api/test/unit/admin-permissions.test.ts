@@ -1,6 +1,6 @@
 import { ADMIN_AREAS, type AdminArea, type UserRole } from "@open-lms/types";
 import { describe, expect, it } from "vitest";
-import { canOpenArea, canRefund, isOperator, permissionsFor, seesAllCourses } from "../../src/domain/admin-permissions";
+import { canOpenArea, canRefund, hasPermission, isOperator, permissionsFor, seesAllCourses } from "../../src/domain/admin-permissions";
 
 describe("admin areas by role", () => {
   it("lets SUPER_ADMIN open every area", () => {
@@ -46,5 +46,12 @@ describe("admin areas by role", () => {
   it("only SUPER_ADMIN, ADMIN and SUPPORT see every course; only SUPER_ADMIN, ADMIN and FINANCE refund", () => {
     expect(["SUPER_ADMIN", "ADMIN", "SUPPORT", "FINANCE", "INSTRUCTOR"].filter((r) => seesAllCourses(r as UserRole))).toEqual(["SUPER_ADMIN", "ADMIN", "SUPPORT"]);
     expect(["SUPER_ADMIN", "ADMIN", "SUPPORT", "FINANCE", "INSTRUCTOR"].filter((r) => canRefund(r as UserRole))).toEqual(["SUPER_ADMIN", "ADMIN", "FINANCE"]);
+  });
+
+  it("denies users.impersonate for normal ADMIN by default while allowing SUPER_ADMIN", () => {
+    expect(hasPermission({ role: "SUPER_ADMIN" }, "users.impersonate")).toBe(true);
+    expect(hasPermission({ role: "ADMIN" }, "users.impersonate")).toBe(false);
+    expect(hasPermission({ role: "SUPPORT" }, "users.impersonate")).toBe(false);
+    expect(hasPermission({ role: "LEARNER" }, "users.impersonate")).toBe(false);
   });
 });

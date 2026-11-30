@@ -35,13 +35,19 @@ export function changeCount<F>(def: SectionDef<F>, base: LmsSettings, form: F): 
 export interface AcademyForm {
   academyName: string;
   tagline: string;
-  logoUploadId: string | null;
+  faviconUploadId: string | null;
   registration: "OPEN" | "CLOSED";
   supportEmail: string;
 }
 
 export const academySection: SectionDef<AcademyForm> = {
-  toForm: (s) => ({ academyName: s.academyName, tagline: s.tagline, logoUploadId: s.logoUploadId, registration: s.registration, supportEmail: s.supportEmail ?? "" }),
+  toForm: (s) => ({
+    academyName: s.academyName,
+    tagline: s.tagline,
+    faviconUploadId: s.faviconUploadId,
+    registration: s.registration,
+    supportEmail: s.supportEmail ?? "",
+  }),
   validate: (f) => {
     const e: Errors = {};
     const name = f.academyName.trim();
@@ -51,7 +57,13 @@ export const academySection: SectionDef<AcademyForm> = {
     if (f.supportEmail.trim() && !EMAIL.test(f.supportEmail.trim())) e.supportEmail = "Enter an email address, or leave it empty.";
     return e;
   },
-  toPatch: (f) => ({ academyName: f.academyName.trim(), tagline: f.tagline.trim(), logoUploadId: f.logoUploadId, registration: f.registration, supportEmail: f.supportEmail.trim() || null }),
+  toPatch: (f) => ({
+    academyName: f.academyName.trim(),
+    tagline: f.tagline.trim(),
+    faviconUploadId: f.faviconUploadId,
+    registration: f.registration,
+    supportEmail: f.supportEmail.trim() || null,
+  }),
 };
 
 // ─── Currencies and payments ────────────────────────────────────────────────

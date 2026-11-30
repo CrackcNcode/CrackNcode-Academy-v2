@@ -10,6 +10,7 @@ import { ErrorState } from "@/components/common/states";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { cancelExplainer, subscriptionCopy } from "@/lib/billing";
+import { intlLocale, pick, useLocale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { qk } from "@/lib/query-keys";
 import { AccountSection, SectionTitle } from "./section";
@@ -17,6 +18,8 @@ import { AccountSection, SectionTitle } from "./section";
 export function SubscriptionSection() {
   const qc = useQueryClient();
   const { reloadMe } = useAuth();
+  const { locale } = useLocale();
+  const intl = intlLocale(locale);
   const [confirming, setConfirming] = useState(false);
   const q = useQuery({ queryKey: qk.subscription, queryFn: () => api().billing.subscription() });
   const applied = (s: SubscriptionSummary) => {
@@ -29,20 +32,26 @@ export function SubscriptionSection() {
     mutationFn: () => api().billing.cancelSubscription(),
     onSuccess: (s) => {
       applied(s);
-      toast.success({ title: "Your plan will not renew", description: "You keep access until the end of the period." });
+      toast.success({
+        title: pick(locale, "আপনার প্ল্যান আর নবায়ন হবে না", "Your plan will not renew"),
+        description: pick(locale, "মেয়াদ শেষ না হওয়া পর্যন্ত আপনার অ্যাক্সেস থাকবে।", "You keep access until the end of the period."),
+      });
     },
   });
   const resume = useMutation({
     mutationFn: () => api().billing.resumeSubscription(),
     onSuccess: (s) => {
       applied(s);
-      toast.success({ title: "Your plan will renew as usual" });
+      toast.success({ title: pick(locale, "আপনার প্ল্যান যথারীতি নবায়ন হবে", "Your plan will renew as usual") });
     },
   });
 
   return (
     <div>
-      <SectionTitle title="Subscription" lead="Your plan, when it renews and what it costs." />
+      <SectionTitle
+        title={pick(locale, "সাবস্ক্রিপশন", "Subscription")}
+        lead={pick(locale, "আপনার প্ল্যান, নবায়নের সময় এবং খরচ।", "Your plan, when it renews and what it costs.")}
+      />
       {q.isPending ? (
         <div className="space-y-3">
           <Skeleton className="h-6 w-48" />
@@ -53,11 +62,11 @@ export function SubscriptionSection() {
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : !q.data ? (
         <EmptyState
-          title="You do not have a plan"
-          description="A plan opens every course it includes for as long as it runs."
+          title={pick(locale, "আপনার কোনো প্ল্যান নেই", "You do not have a plan")}
+          description={pick(locale, "একটি প্ল্যান সক্রিয় থাকলে এর অন্তর্ভুক্ত সব কোর্স আনলক থাকে।", "A plan opens every course it includes for as long as it runs.")}
           action={
             <Button asChild>
-              <Link href="/plans">See plans</Link>
+              <Link href="/plans">{pick(locale, "প্ল্যান দেখুন", "See plans")}</Link>
             </Button>
           }
         />
@@ -68,10 +77,10 @@ export function SubscriptionSection() {
         <ConfirmDialog
           open={confirming}
           onOpenChange={setConfirming}
-          title={`Cancel ${q.data.plan.name}?`}
-          description={cancelExplainer(q.data)}
-          confirmLabel="Cancel plan"
-          cancelLabel="Keep my plan"
+          title={pick(locale, `${q.data.plan.name} বাতিল করবেন?`, `Cancel ${q.data.plan.name}?`)}
+          description={cancelExplainer(q.data, intl)}
+          confirmLabel={pick(locale, "প্ল্যান বাতিল করুন", "Cancel plan")}
+          cancelLabel={pick(locale, "আমার প্ল্যান রাখুন", "Keep my plan")}
           destructive
           onConfirm={() => cancel.mutateAsync()}
           testId="subscription-cancel-dialog"
@@ -82,7 +91,8 @@ export function SubscriptionSection() {
 }
 
 export function SubscriptionView({ sub, onCancel, onResume, resuming }: { sub: SubscriptionSummary; onCancel: () => void; onResume: () => void; resuming?: boolean }) {
-  const copy = subscriptionCopy(sub);
+  const { locale } = useLocale();
+  const copy = subscriptionCopy(sub, Date.now(), intlLocale(locale));
   return (
     <>
       <AccountSection

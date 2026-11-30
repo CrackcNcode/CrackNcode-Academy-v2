@@ -5,6 +5,7 @@ import { Bookmark } from "lucide-react";
 import type { CourseCard as Course } from "@open-lms/types";
 import { cn } from "@open-lms/ui";
 import { formatDuration, levelLabel } from "@/lib/duration";
+import { formatNumber, pick, useLocale, type Locale } from "@/lib/i18n";
 import { CourseCover } from "./course-cover";
 import { PriceTag } from "./price-tag";
 import { ProgressLine } from "./progress-line";
@@ -13,11 +14,11 @@ import { RatingLine } from "./stars";
 export const courseHref = (slug: string) => `/courses/${encodeURIComponent(slug)}`;
 
 /** What the bottom line of a card says when there is no price to show. */
-function accessLabel(c: Course): string | null {
+function accessLabel(c: Course, locale: Locale): string | null {
   if (c.viewer?.enrolled) return null;
-  if (c.accessMode === "FREE") return "Free";
-  if (c.accessMode === "SUBSCRIPTION_ONLY") return "Included in plans";
-  return c.price ? null : "Not on sale in your currency";
+  if (c.accessMode === "FREE") return pick(locale, "ফ্রি", "Free");
+  if (c.accessMode === "SUBSCRIPTION_ONLY") return pick(locale, "প্ল্যানে অন্তর্ভুক্ত", "Included in plans");
+  return c.price ? null : pick(locale, "আপনার মুদ্রায় বিক্রয়ের জন্য নয়", "Not on sale in your currency");
 }
 
 /**
@@ -26,10 +27,11 @@ function accessLabel(c: Course): string | null {
  * pinned to the bottom (DESIGN.md: course card).
  */
 export function CourseCard({ course, onToggleSave, className, priority }: { course: Course; onToggleSave?: (c: Course) => void; className?: string; priority?: boolean }) {
-  const label = accessLabel(course);
+  const { locale } = useLocale();
+  const label = accessLabel(course, locale);
   const instructors = course.instructors.map((i) => i.displayName).join(", ");
   return (
-    <article className={cn("cn-card group relative flex flex-col overflow-hidden rounded-2xl bg-card", className)} data-testid="course-card" data-priority={priority ? "" : undefined}>
+    <article className={cn("cn-card cn-course-card group relative flex flex-col overflow-hidden rounded-2xl bg-card", className)} data-testid="course-card" data-priority={priority ? "" : undefined}>
       <Link href={courseHref(course.slug)} className="absolute inset-0 z-10 rounded-2xl focus-visible:ring-2 focus-visible:ring-ring" aria-label={course.title} />
       <CourseCover src={course.coverUrl} title={course.title} seed={course.slug} kicker={course.categories[0]?.name} />
       {onToggleSave && !course.viewer?.enrolled ? (
@@ -37,7 +39,7 @@ export function CourseCard({ course, onToggleSave, className, priority }: { cour
           type="button"
           onClick={() => onToggleSave(course)}
           aria-pressed={!!course.viewer?.saved}
-          aria-label={course.viewer?.saved ? "Remove from saved" : "Save for later"}
+          aria-label={course.viewer?.saved ? pick(locale, "সংরক্ষিত তালিকা থেকে সরান", "Remove from saved") : pick(locale, "পরের জন্য সংরক্ষণ করুন", "Save for later")}
           data-testid="course-save-toggle"
           className="absolute right-3 top-3 z-20 grid size-9 place-items-center rounded-full bg-background/70 text-foreground backdrop-blur-md transition-colors hover:bg-background/90"
         >
@@ -48,7 +50,13 @@ export function CourseCard({ course, onToggleSave, className, priority }: { cour
         <h3 className="line-clamp-2 font-display text-[17px] font-semibold leading-snug tracking-[-0.01em] text-foreground">{course.title}</h3>
         {instructors ? <p className="truncate text-[13px] text-muted-foreground">{instructors}</p> : null}
         <p className="text-[12.5px] text-subtle-foreground">
-          {[levelLabel(course.level), course.durationSeconds ? formatDuration(course.durationSeconds) : null, `${course.itemCount} lessons`].filter(Boolean).join(" · ")}
+          {[
+            levelLabel(course.level, locale),
+            course.durationSeconds ? formatDuration(course.durationSeconds, { locale }) : null,
+            pick(locale, `${formatNumber(course.itemCount, "bn")}টি লেসন`, `${course.itemCount} lessons`),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
         <RatingLine rating={course.rating} />
         <div className="mt-auto pt-2">

@@ -3,14 +3,20 @@
  * each currency's decimals (JPY has none, KWD has three), so nothing here divides by 100.
  */
 import type { Money } from "@open-lms/types";
+import type { Locale } from "./i18n";
 
 const formatters = new Map<string, Intl.NumberFormat>();
 
-function formatter(currency: string, compact: boolean): Intl.NumberFormat {
-  const key = `${currency}:${compact}`;
+function formatter(currency: string, compact: boolean, locale?: Locale): Intl.NumberFormat {
+  const intlTag = locale === "bn" ? "bn-BD" : locale === "en" ? "en-US" : "default";
+  const key = `${intlTag}:${currency}:${compact}`;
   let f = formatters.get(key);
   if (!f) {
-    f = new Intl.NumberFormat(undefined, { style: "currency", currency, ...(compact ? { minimumFractionDigits: 0, maximumFractionDigits: 2 } : {}) });
+    f = new Intl.NumberFormat(locale === "bn" ? "bn-BD" : locale === "en" ? "en-US" : undefined, {
+      style: "currency",
+      currency,
+      ...(compact ? { minimumFractionDigits: 0, maximumFractionDigits: 2 } : {}),
+    });
     formatters.set(key, f);
   }
   return f;
@@ -21,19 +27,23 @@ export function exponentOf(currency: string): number {
   return new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
 }
 
-/** "$49.00", "₹4,999", "৳4,999". `compact` drops ".00" on whole amounts (cards, plan prices). */
-export function formatMoney(m: Money | null | undefined, opts: { compact?: boolean } = {}): string {
+/** "$49.00", "₹4,999", "৳4,999", "৳৪,৯৯৯". `compact` drops ".00" on whole amounts (cards, plan prices). */
+export function formatMoney(
+  m: Money | null | undefined,
+  opts: { compact?: boolean; locale?: Locale } = {},
+): string {
   if (!m) return "";
   const value = m.amountMinor / 10 ** exponentOf(m.currency);
   const compact = !!opts.compact && Number.isInteger(value);
   if (m.currency.toUpperCase() === "BDT") {
-    const formattedNum = new Intl.NumberFormat("en-IN", {
+    const intlTag = opts.locale === "bn" ? "bn-BD" : "en-IN";
+    const formattedNum = new Intl.NumberFormat(intlTag, {
       minimumFractionDigits: compact ? 0 : 2,
       maximumFractionDigits: 2,
     }).format(value);
     return `৳${formattedNum}`;
   }
-  return formatter(m.currency, compact).format(value);
+  return formatter(m.currency, compact, opts.locale).format(value);
 }
 
 /** Major-unit input ("49.99") to minor units (4999) for a currency; null when not a number. */

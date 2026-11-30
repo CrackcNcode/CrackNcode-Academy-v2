@@ -59,7 +59,7 @@ export async function updateSettings(actor: Actor, patch: SettingsPatch, meta: R
   requireArea(actor, "settings");
   return withTransaction(async (trx) => {
     const input = { ...patch } as Partial<LmsSettings>;
-    if (patch.logoUploadId !== undefined) input.logoUploadId = await claimSingle(actor.id, patch.logoUploadId, "BRANDING", trx);
+    if (patch.faviconUploadId !== undefined) input.faviconUploadId = await claimSingle(actor.id, patch.faviconUploadId, "BRANDING", trx);
     clearSettingsCache();
     const current = await getSettings(trx);
     const problems = settingsProblems(mergeSettings(current, input));

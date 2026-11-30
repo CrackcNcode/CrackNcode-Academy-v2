@@ -36,7 +36,7 @@ import { cancelSubscription } from "./subscription.service";
 const isUniqueViolation = (err: unknown) => (err as { code?: string })?.code === "23505";
 
 function requireMoneyMover(actor: Actor): void {
-  if (!canRefund(actor.role)) throw forbidden("Only finance staff and admins can do that", "FORBIDDEN_ROLE");
+  if (!canRefund(actor.role, actor)) throw forbidden("Only finance staff and admins can do that", "FORBIDDEN_ROLE");
 }
 
 // ─── Orders ─────────────────────────────────────────────────────────────────
@@ -174,6 +174,25 @@ export async function putPlanPrices(actor: Actor, id: string, prices: { currency
   return putPrices(actor, "PLAN", id, prices.map((p) => ({ currency: p.currency, interval: p.interval, amountMinor: p.amountMinor, compareAtMinor: null })), ip);
 }
 
+export async function deletePlan(actor: Actor, id: string, ip: string | null): Promise<void> {
+  requireArea(actor, "plans");
+  await withTransaction(async (trx) => {
+    const before = await trx.selectFrom("plans").select(["id", "slug", "name"]).where("id", "=", id).forUpdate().executeTakeFirst();
+    if (!before) throw notFound("Plan not found");
+    const [sub, orderItem] = await Promise.all([
+      trx.selectFrom("subscriptions").select("id").where("plan_id", "=", id).executeTakeFirst(),
+      trx.selectFrom("order_items").select("id").where("sellable_type", "=", "PLAN").where("sellable_id", "=", id).executeTakeFirst(),
+    ]);
+    if (sub || orderItem) {
+      throw conflict("This plan cannot be deleted because it has existing subscriptions or order history. Archive it instead.", "PLAN_IN_USE");
+    }
+    await trx.deleteFrom("prices").where("sellable_type", "=", "PLAN").where("sellable_id", "=", id).execute();
+    await trx.deleteFrom("coupon_targets").where("sellable_type", "=", "PLAN").where("sellable_id", "=", id).execute();
+    await trx.deleteFrom("plans").where("id", "=", id).execute();
+    await audit({ actorId: actor.id, action: "plan.delete", entityType: "plan", entityId: id, ip, data: { slug: before.slug, name: before.name } }, trx);
+  });
+}
+
 // ─── Bundles ────────────────────────────────────────────────────────────────
 
 export interface BundleInput {
@@ -261,6 +280,22 @@ export async function updateBundle(actor: Actor, id: string, patch: Partial<Bund
 export async function putBundlePrices(actor: Actor, id: string, prices: { currency: string; amountMinor: number; compareAtMinor?: number | null }[], ip: string | null): Promise<AdminPrice[]> {
   requireArea(actor, "plans");
   return putPrices(actor, "BUNDLE", id, prices.map((p) => ({ currency: p.currency, interval: null, amountMinor: p.amountMinor, compareAtMinor: p.compareAtMinor ?? null })), ip);
+}
+
+export async function deleteBundle(actor: Actor, id: string, ip: string | null): Promise<void> {
+  requireArea(actor, "plans");
+  await withTransaction(async (trx) => {
+    const before = await trx.selectFrom("bundles").select(["id", "slug", "title"]).where("id", "=", id).forUpdate().executeTakeFirst();
+    if (!before) throw notFound("Bundle not found");
+    const orderItem = await trx.selectFrom("order_items").select("id").where("sellable_type", "=", "BUNDLE").where("sellable_id", "=", id).executeTakeFirst();
+    if (orderItem) {
+      throw conflict("This bundle cannot be deleted because it has existing purchase history. Archive it instead.", "BUNDLE_IN_USE");
+    }
+    await trx.deleteFrom("prices").where("sellable_type", "=", "BUNDLE").where("sellable_id", "=", id).execute();
+    await trx.deleteFrom("coupon_targets").where("sellable_type", "=", "BUNDLE").where("sellable_id", "=", id).execute();
+    await trx.deleteFrom("bundles").where("id", "=", id).execute();
+    await audit({ actorId: actor.id, action: "bundle.delete", entityType: "bundle", entityId: id, ip, data: { slug: before.slug, title: before.title } }, trx);
+  });
 }
 
 // ─── Coupons ────────────────────────────────────────────────────────────────

@@ -30,6 +30,8 @@ router.post("/login", strict, ctrl.login);
  * SESSION_EXPIRED for a revoked or replayed one. Native: body `{ refreshToken }`, returns `IssuedNativeSession`.
  */
 router.post("/refresh", rateLimit("auth-refresh", 60, 60, "ip"), ctrl.refresh);
+/** Exit an active "View as User" impersonation session and restore the original admin session. */
+router.post("/impersonation/exit", authenticate, ctrl.exitImpersonation);
 /** Revoke this session's family. 204. Native: body `{ refreshToken, deviceToken? }`; the device also stops receiving pushes. */
 router.post("/logout", ctrl.logout);
 /** Revoke every session and access token, and remove every push device. 204. */

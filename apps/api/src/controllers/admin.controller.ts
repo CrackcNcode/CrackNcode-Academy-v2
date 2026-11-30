@@ -42,7 +42,7 @@ export const settingsPatch = z
   .object({
     academyName: text(80, 1),
     tagline: z.string().trim().max(160),
-    logoUploadId: id().nullable(),
+    faviconUploadId: id().nullable(),
     registration: z.enum(["OPEN", "CLOSED"]),
     supportEmail: email.nullable(),
     currencies: z

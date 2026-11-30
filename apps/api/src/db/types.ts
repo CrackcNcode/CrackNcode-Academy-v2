@@ -89,7 +89,7 @@ export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export type UploadKind = "ARCHIVE" | "AUDIO" | "DOCUMENT" | "IMAGE" | "OTHER" | "PDF" | "VIDEO";
 
-export type UploadPurpose = "AVATAR" | "BRANDING" | "COURSE_COVER" | "LECTURE_PDF" | "LECTURE_RESOURCE" | "SUBMISSION";
+export type UploadPurpose = "APPLICATION_DOC" | "AVATAR" | "BRANDING" | "COURSE_COVER" | "LECTURE_PDF" | "LECTURE_RESOURCE" | "SUBMISSION";
 
 export type UploadStatus = "COMPLETE" | "DELETED" | "PENDING" | "READY" | "REJECTED";
 
@@ -100,6 +100,85 @@ export type UserStatus = "ACTIVE" | "BANNED" | "DEACTIVATED" | "PENDING_VERIFICA
 export type VideoProvider = "BUNNY" | "DRM" | "EVS" | "HLS" | "MP4" | "MUX" | "YOUTUBE";
 
 export type VideoStatus = "FAILED" | "PROCESSING" | "READY";
+
+export interface AffiliateProfiles {
+  affiliate_type: string | null;
+  application_id: string | null;
+  approved_at: Generated<Timestamp>;
+  approved_by: string | null;
+  commission_rate_bps: Generated<number>;
+  created_at: Generated<Timestamp>;
+  id: string;
+  referral_code: string;
+  status: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  user_id: string;
+}
+
+export interface ApplicationDocuments {
+  application_id: string;
+  created_at: Generated<Timestamp>;
+  field_key: string;
+  file_name: string;
+  id: string;
+  media_upload_id: string;
+  mime_type: string;
+  size_bytes: Int8;
+}
+
+export interface ApplicationInternalNotes {
+  application_id: string;
+  author_id: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  note: string;
+}
+
+export interface ApplicationNotifications {
+  application_id: string;
+  body: string;
+  created_at: Generated<Timestamp>;
+  email_mode: string | null;
+  email_sent: Generated<boolean>;
+  event_type: string;
+  id: string;
+  recipient_id: string;
+  subject: string;
+}
+
+export interface Applications {
+  applicant_message: string | null;
+  applicant_response: string | null;
+  application_code: string;
+  assigned_reviewer_id: string | null;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  email: string;
+  form_data: Generated<Json>;
+  full_name: string;
+  id: string;
+  interview_at: Timestamp | null;
+  interview_link: string | null;
+  interview_notes: string | null;
+  phone: string;
+  reviewed_at: Timestamp | null;
+  status: string;
+  submitted_at: Timestamp | null;
+  type: string;
+  updated_at: Generated<Timestamp>;
+  user_id: string;
+}
+
+export interface ApplicationStatusHistory {
+  actor_id: string | null;
+  applicant_message: string | null;
+  application_id: string;
+  created_at: Generated<Timestamp>;
+  from_status: string | null;
+  id: string;
+  to_status: string;
+}
 
 export interface Assignments {
   accept_files: Generated<boolean>;
@@ -181,6 +260,20 @@ export interface Bundles {
   updated_at: Generated<Timestamp>;
 }
 
+export interface CampusAmbassadorProfiles {
+  application_id: string | null;
+  approved_at: Generated<Timestamp>;
+  approved_by: string | null;
+  campus_location: string | null;
+  created_at: Generated<Timestamp>;
+  department: string | null;
+  id: string;
+  status: Generated<string>;
+  university: string | null;
+  updated_at: Generated<Timestamp>;
+  user_id: string;
+}
+
 export interface Categories {
   created_at: Generated<Timestamp>;
   description: string | null;
@@ -188,20 +281,6 @@ export interface Categories {
   name: string;
   position: Generated<number>;
   slug: string;
-}
-
-export interface CertificateTemplates {
-  created_at: Generated<Timestamp>;
-  created_by: string | null;
-  design: Generated<Json>;
-  height_pt: Generated<number>;
-  id: string;
-  is_default: Generated<boolean>;
-  name: string;
-  preset: Generated<string>;
-  size_preset: Generated<string>;
-  updated_at: Generated<Timestamp>;
-  width_pt: Generated<number>;
 }
 
 export interface Certificates {
@@ -220,6 +299,20 @@ export interface Certificates {
   template_id: string | null;
   template_snapshot: Json | null;
   user_id: string;
+}
+
+export interface CertificateTemplates {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  design: Generated<Json>;
+  height_pt: Generated<number>;
+  id: string;
+  is_default: Generated<boolean>;
+  name: string;
+  preset: Generated<string>;
+  size_preset: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  width_pt: Generated<number>;
 }
 
 export interface CouponRedemptions {
@@ -374,6 +467,21 @@ export interface GatewayCustomers {
   customer_ref: string;
   gateway: Gateway;
   user_id: string;
+}
+
+export interface ImpersonationSessions {
+  admin_user_id: string;
+  created_at: Generated<Timestamp>;
+  ended_at: Timestamp | null;
+  ended_reason: string | null;
+  expires_at: Timestamp;
+  id: string;
+  ip: string | null;
+  mode: Generated<string>;
+  reason: string;
+  target_user_id: string;
+  token_hash: string;
+  user_agent: string | null;
 }
 
 export interface Invoices {
@@ -685,6 +793,17 @@ export interface Quizzes {
   time_limit_seconds: number | null;
 }
 
+export interface RecruitmentSettings {
+  accepted_file_types: Generated<Json>;
+  applications_open: Generated<boolean>;
+  id: string;
+  max_file_size_bytes: Generated<Int8>;
+  notify_on_status_change: Generated<boolean>;
+  type_configs: Generated<Json>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface Refunds {
   amount_minor: Int8;
   created_at: Generated<Timestamp>;
@@ -850,6 +969,73 @@ export interface TotpRecoveryCodes {
   user_id: string;
 }
 
+export interface TuitionApplications {
+  availability: string;
+  created_at: Generated<Timestamp>;
+  expected_fee: number | null;
+  experience: string;
+  id: string;
+  message: string;
+  status: Generated<string>;
+  tuition_post_id: string;
+  tutor_profile_id: string | null;
+  tutor_user_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface TuitionPosts {
+  academic_level: string;
+  area: string | null;
+  contact_email: string | null;
+  contact_phone: string;
+  created_at: Generated<Timestamp>;
+  district: string | null;
+  division: string | null;
+  guardian_name: string;
+  id: string;
+  instructions: string | null;
+  moderated_at: Timestamp | null;
+  moderated_by: string | null;
+  monthly_budget: number | null;
+  post_code: string;
+  preferred_gender: Generated<string>;
+  preferred_time: string | null;
+  qualification_req: string | null;
+  status: Generated<string>;
+  subjects: Generated<Json>;
+  teaching_days: string | null;
+  teaching_mode: string;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  user_id: string;
+}
+
+export interface TutorProfiles {
+  application_id: string | null;
+  approved_at: Generated<Timestamp>;
+  approved_by: string | null;
+  availability: Generated<Json>;
+  bio: string | null;
+  classes: Generated<Json>;
+  created_at: Generated<Timestamp>;
+  curriculum: string | null;
+  district: string | null;
+  division: string | null;
+  expected_fee_max: number | null;
+  expected_fee_min: number | null;
+  expected_rate: string | null;
+  experience_years: string | null;
+  id: string;
+  is_verified: Generated<boolean>;
+  locations: Generated<Json>;
+  qualification: string | null;
+  status: Generated<string>;
+  subjects: Generated<Json>;
+  teaching_mode: string | null;
+  updated_at: Generated<Timestamp>;
+  user_id: string;
+}
+
 export interface UserRoles {
   assigned_by: string | null;
   created_at: Generated<Timestamp>;
@@ -918,6 +1104,12 @@ export interface VideoPlaybackSessions {
 }
 
 export interface DB {
+  affiliate_profiles: AffiliateProfiles;
+  application_documents: ApplicationDocuments;
+  application_internal_notes: ApplicationInternalNotes;
+  application_notifications: ApplicationNotifications;
+  application_status_history: ApplicationStatusHistory;
+  applications: Applications;
   assignment_submissions: AssignmentSubmissions;
   assignments: Assignments;
   audit_log: AuditLog;
@@ -925,6 +1117,7 @@ export interface DB {
   bookmarks: Bookmarks;
   bundle_courses: BundleCourses;
   bundles: Bundles;
+  campus_ambassador_profiles: CampusAmbassadorProfiles;
   categories: Categories;
   certificate_templates: CertificateTemplates;
   certificates: Certificates;
@@ -940,6 +1133,7 @@ export interface DB {
   employees: Employees;
   enrollments: Enrollments;
   gateway_customers: GatewayCustomers;
+  impersonation_sessions: ImpersonationSessions;
   invoice_sequences: InvoiceSequences;
   invoices: Invoices;
   item_progress: ItemProgress;
@@ -963,6 +1157,7 @@ export interface DB {
   quiz_attempts: QuizAttempts;
   quiz_questions: QuizQuestions;
   quizzes: Quizzes;
+  recruitment_settings: RecruitmentSettings;
   refunds: Refunds;
   reports: Reports;
   reviews: Reviews;
@@ -978,6 +1173,9 @@ export interface DB {
   task_comments: TaskComments;
   tasks: Tasks;
   totp_recovery_codes: TotpRecoveryCodes;
+  tuition_applications: TuitionApplications;
+  tuition_posts: TuitionPosts;
+  tutor_profiles: TutorProfiles;
   user_roles: UserRoles;
   users: Users;
   video_access_logs: VideoAccessLogs;

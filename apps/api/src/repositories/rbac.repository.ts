@@ -68,15 +68,17 @@ export class RbacRepository {
     return map;
   }
 
-  listRoles(exec: Executor = db) {
-    return exec
+  listRoles(status?: "ACTIVE" | "INACTIVE", exec: Executor = db) {
+    let q = exec
       .selectFrom("roles as r")
       .leftJoin("departments as d", "d.id", "r.department_id")
       .select([
         "r.id", "r.slug", "r.name", "r.description", "r.color",
         "r.department_id", "d.name as department_name",
         "r.is_system", "r.status", "r.created_by", "r.created_at", "r.updated_at",
-      ])
+      ]);
+    if (status) q = q.where("r.status", "=", status);
+    return q
       .orderBy("r.is_system", "desc")
       .orderBy("r.name", "asc")
       .execute();

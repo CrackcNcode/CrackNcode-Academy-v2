@@ -1,132 +1,65 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import {
-  ArrowLeft,
-  Braces,
-  Code2,
-  Cpu,
-  Database,
-  GitBranch,
-  Globe,
-  Layers,
-  ShieldCheck,
-  Terminal,
-} from "lucide-react";
+import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { isApiError } from "@open-lms/api-client";
 import { Button, Field, Input, toast } from "@open-lms/ui";
-import {
-  AnimatedForm,
-  Ripple,
-  TechOrbitDisplay,
-  type OrbitIconConfig,
-} from "@/components/blocks/modern-animated-sign-in";
+import { AnimatedForm } from "@/components/blocks/modern-animated-sign-in";
+import { LocaleToggle } from "@/components/shell/locale-toggle";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { api } from "@/lib/api";
 import { useAuth, type SecondFactor } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
+import { getActiveLocale, pick, useLocale, type Locale } from "@/lib/i18n";
 import { safeNext } from "@/lib/navigation";
 import { AuthHeading, FormAlert } from "./auth-shell";
+import { Wordmark } from "@/components/common/wordmark";
+import { LoginBrandShowcase } from "./login-brand-showcase";
 
-const schema = z.object({
-  login: z.string().trim().min(3, "Enter your email or username"),
-  password: z.string().min(1, "Enter your password"),
-});
-type Values = z.infer<typeof schema>;
+type Values = { login: string; password: string };
 
 /** Shortest recovery code worth sending (the API decides what is valid). */
 const RECOVERY_MIN = 6;
 
 /** Login-specific copy: throttling is about attempts, not a locked account. */
-export function loginErrorMessage(e: unknown): string {
-  if (isApiError(e) && e.code === "RATE_LIMITED") return "Too many attempts. Try again in a few minutes.";
-  if (isApiError(e) && e.code === "INVALID_RECOVERY_CODE") return "That recovery code did not work. Check it and try again, or use your authenticator app.";
-  return errorMessage(e);
+export function loginErrorMessage(e: unknown, locale?: Locale): string {
+  const activeLocale = locale ?? getActiveLocale();
+  if (isApiError(e) && e.code === "RATE_LIMITED") {
+    return pick(
+      activeLocale,
+      "অনেকবার চেষ্টা করা হয়েছে। কয়েক মিনিট পর আবার চেষ্টা করুন।",
+      "Too many attempts. Try again in a few minutes.",
+    );
+  }
+  if (isApiError(e) && e.code === "INVALID_RECOVERY_CODE") {
+    return pick(
+      activeLocale,
+      "রিকভারি কোডটি কাজ করেনি। পরীক্ষা করে আবার দিন, অথবা অথেন্টিকেটর অ্যাপ ব্যবহার করুন।",
+      "That recovery code did not work. Check it and try again, or use your authenticator app.",
+    );
+  }
+  return errorMessage(e, activeLocale);
 }
-
-const ORBIT_ICONS: OrbitIconConfig[] = [
-  {
-    component: () => <Code2 className="size-5 text-sky-500" />,
-    className: "size-[34px] border-none bg-transparent",
-    duration: 20,
-    delay: 20,
-    radius: 100,
-    path: false,
-    reverse: false,
-  },
-  {
-    component: () => <Braces className="size-5 text-indigo-500" />,
-    className: "size-[34px] border-none bg-transparent",
-    duration: 20,
-    delay: 10,
-    radius: 100,
-    path: false,
-    reverse: false,
-  },
-  {
-    component: () => <Terminal className="size-7 text-emerald-500" />,
-    className: "size-[48px] border-none bg-transparent",
-    radius: 155,
-    duration: 22,
-    delay: 20,
-    path: false,
-    reverse: true,
-  },
-  {
-    component: () => <Layers className="size-7 text-cyan-500" />,
-    className: "size-[48px] border-none bg-transparent",
-    radius: 155,
-    duration: 22,
-    delay: 10,
-    path: false,
-    reverse: true,
-  },
-  {
-    component: () => <Database className="size-7 text-amber-500" />,
-    className: "size-[48px] border-none bg-transparent",
-    radius: 215,
-    duration: 24,
-    path: false,
-    reverse: false,
-  },
-  {
-    component: () => <Cpu className="size-7 text-violet-500" />,
-    className: "size-[48px] border-none bg-transparent",
-    radius: 215,
-    duration: 24,
-    delay: 12,
-    path: false,
-    reverse: false,
-  },
-  {
-    component: () => <Globe className="size-7 text-blue-500" />,
-    className: "size-[50px] border-none bg-transparent",
-    radius: 270,
-    duration: 26,
-    path: false,
-    reverse: true,
-  },
-  {
-    component: () => <GitBranch className="size-7 text-orange-500" />,
-    className: "size-[50px] border-none bg-transparent",
-    radius: 270,
-    duration: 26,
-    delay: 13,
-    path: false,
-    reverse: true,
-  },
-];
 
 export function LoginForm() {
   const { login, status } = useAuth();
+  const { locale } = useLocale();
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
+  const schema = useMemo(
+    () =>
+      z.object({
+        login: z.string().trim().min(3, pick(locale, "আপনার ইমেইল বা ইউজারনেম দিন", "Enter your email or username")),
+        password: z.string().min(1, pick(locale, "আপনার পাসওয়ার্ড দিন", "Enter your password")),
+      }),
+    [locale],
+  );
   const [step, setStep] = useState<"password" | "totp">("password");
   const [code, setCode] = useState("");
   const [useRecovery, setUseRecovery] = useState(false);
@@ -150,7 +83,7 @@ export function LoginForm() {
       }
       router.replace(next);
     } catch (e) {
-      setError({ code: isApiError(e) ? e.code : "ERROR", message: loginErrorMessage(e) });
+      setError({ code: isApiError(e) ? e.code : "ERROR", message: loginErrorMessage(e, locale) });
       if (isApiError(e) && (e.code === "INVALID_TOTP" || e.code === "INVALID_RECOVERY_CODE")) setCode("");
     } finally {
       setBusy(false);
@@ -160,7 +93,7 @@ export function LoginForm() {
   const resend = async () => {
     const value = form.getValues("login");
     if (!value.includes("@")) {
-      toast.info({ title: "Enter your email address above to resend the link." });
+      toast.info({ title: pick(locale, "লিঙ্কটি আবার পাঠাতে উপরে আপনার ইমেইল দিন।", "Enter your email address above to resend the link.") });
       return;
     }
     try {
@@ -190,12 +123,16 @@ export function LoginForm() {
           <ShieldCheck className="size-5" />
         </div>
         <AuthHeading
-          title="Two-factor authentication"
-          description={useRecovery ? "Enter one of the recovery codes you saved. Each code works once." : "Enter the 6 digit code from your authenticator app."}
+          title={pick(locale, "টু-ফ্যাক্টর যাচাইকরণ", "Two-factor authentication")}
+          description={
+            useRecovery
+              ? pick(locale, "আপনার সংরক্ষিত রিকভারি কোডগুলোর একটি দিন। প্রতিটি কোড একবারই কাজ করে।", "Enter one of the recovery codes you saved. Each code works once.")
+              : pick(locale, "আপনার অথেন্টিকেটর অ্যাপ থেকে ৬ সংখ্যার কোডটি দিন।", "Enter the 6 digit code from your authenticator app.")
+          }
         />
         {error ? <FormAlert>{error.message}</FormAlert> : null}
         {useRecovery ? (
-          <Field label="Recovery code" htmlFor="recovery-code">
+          <Field label={pick(locale, "রিকভারি কোড", "Recovery code")} htmlFor="recovery-code">
             <Input
               id="recovery-code"
               data-testid="recovery-code-input"
@@ -211,7 +148,7 @@ export function LoginForm() {
             />
           </Field>
         ) : (
-          <Field label="Authentication code" htmlFor="totp">
+          <Field label={pick(locale, "অথেন্টিকেশন কোড", "Authentication code")} htmlFor="totp">
             <Input
               id="totp"
               data-testid="totp-input"
@@ -236,7 +173,7 @@ export function LoginForm() {
             setError(null);
           }}
         >
-          {useRecovery ? "Use your authenticator app" : "Use a recovery code"}
+          {useRecovery ? pick(locale, "অথেন্টিকেটর অ্যাপ ব্যবহার করুন", "Use your authenticator app") : pick(locale, "রিকভারি কোড ব্যবহার করুন", "Use a recovery code")}
         </button>
         <Button
           type="submit"
@@ -247,7 +184,7 @@ export function LoginForm() {
           disabled={useRecovery ? code.trim().length < RECOVERY_MIN : code.length < 6}
           data-testid="login-submit"
         >
-          Verify
+          {pick(locale, "যাচাই করুন", "Verify")}
         </Button>
         <Button
           variant="ghost"
@@ -260,26 +197,26 @@ export function LoginForm() {
             setError(null);
           }}
         >
-          <ArrowLeft /> Back
+          <ArrowLeft /> {pick(locale, "পেছনে যান", "Back")}
         </Button>
       </form>
     ) : (
       <AnimatedForm
-        header="Welcome back"
-        subHeader="Sign in to pick up your courses where you left off."
-        googleLogin="Login with Google"
+        header={pick(locale, "স্বাগতম", "Welcome back")}
+        subHeader={pick(locale, "যেখান থেকে শেষ করেছিলেন সেখান থেকে কোর্স শুরু করতে সাইন ইন করুন।", "Sign in to pick up your courses where you left off.")}
+        googleLogin={pick(locale, "Google দিয়ে লগইন করুন", "Login with Google")}
         onGoogleLogin={() =>
           toast.info({
-            title: "Google sign-in is coming soon. Please sign in with your email and password.",
+            title: pick(locale, "Google সাইন-ইন শীঘ্রই আসছে। অনুগ্রহ করে ইমেইল ও পাসওয়ার্ড দিয়ে সাইন ইন করুন।", "Google sign-in is coming soon. Please sign in with your email and password."),
           })
         }
         fields={[
           {
             id: "login",
-            label: "Email or username",
+            label: pick(locale, "ইমেইল বা ইউজারনেম", "Email or username"),
             required: true,
             type: "text",
-            placeholder: "Enter your email or username",
+            placeholder: pick(locale, "আপনার ইমেইল বা ইউজারনেম দিন", "Enter your email or username"),
             value: loginValue,
             autoComplete: "username",
             autoFocus: true,
@@ -288,17 +225,17 @@ export function LoginForm() {
           },
           {
             id: "password",
-            label: "Password",
+            label: pick(locale, "পাসওয়ার্ড", "Password"),
             required: true,
             type: "password",
-            placeholder: "Enter your password",
+            placeholder: pick(locale, "আপনার পাসওয়ার্ড দিন", "Enter your password"),
             value: passwordValue,
             autoComplete: "current-password",
             error: errs.password?.message,
             onChange: (e) => form.setValue("password", e.target.value, { shouldValidate: form.formState.isSubmitted }),
           },
         ]}
-        submitButton="Sign in"
+        submitButton={pick(locale, "সাইন ইন", "Sign in")}
         submitTestId="login-submit"
         isSubmitting={busy}
         onSubmit={form.handleSubmit((v) => attempt(v))}
@@ -309,10 +246,10 @@ export function LoginForm() {
               {error.code === "EMAIL_NOT_VERIFIED" ? (
                 <span className="mt-1 block">
                   {resent ? (
-                    "If that address has an account, a new link is on its way."
+                    pick(locale, "এই ঠিকানায় অ্যাকাউন্ট থাকলে নতুন লিঙ্ক পাঠানো হয়েছে।", "If that address has an account, a new link is on its way.")
                   ) : (
                     <button type="button" onClick={() => void resend()} className="font-semibold underline">
-                      Resend the verification email
+                      {pick(locale, "যাচাইকরণ ইমেইল আবার পাঠান", "Resend the verification email")}
                     </button>
                   )}
                 </span>
@@ -322,17 +259,17 @@ export function LoginForm() {
         }
         extraLink={
           <Link href="/forgot-password" className="text-sm font-medium text-link hover:underline">
-            Forgot password?
+            {pick(locale, "পাসওয়ার্ড ভুলে গেছেন?", "Forgot password?")}
           </Link>
         }
         footerSlot={
           <p className="mt-5 text-center text-sm text-muted-foreground">
-            New here?{" "}
+            {pick(locale, "নতুন ব্যবহারকারী?", "New here?")}{" "}
             <Link
               href={next !== "/" ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}
               className="font-semibold text-link hover:underline"
             >
-              Create an account
+              {pick(locale, "অ্যাকাউন্ট তৈরি করুন", "Create an account")}
             </Link>
           </p>
         }
@@ -342,27 +279,21 @@ export function LoginForm() {
   return (
     <section className="flex min-h-dvh w-full bg-background max-lg:justify-center">
       {/* Left Side */}
-      <div className="relative flex w-1/2 flex-col justify-center overflow-hidden border-r border-border max-lg:hidden">
-        <div className="absolute left-8 top-6 z-20">
-          <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-foreground hover:opacity-80">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/brand/crackncode-logo.png"
-              alt="CrackNCode Academy"
-              className="h-9 w-auto object-contain dark:brightness-0 dark:invert"
-            />
-          </Link>
-        </div>
-        <Ripple mainCircleSize={100} />
-        <TechOrbitDisplay iconsArray={ORBIT_ICONS} text="CrackNCode" />
-      </div>
+      <LoginBrandShowcase />
 
       {/* Right Side */}
-      <div className="relative flex min-h-dvh w-1/2 flex-col justify-center px-6 py-10 max-lg:w-full max-lg:px-[8%]">
-        <div className="absolute right-6 top-6 flex items-center gap-3">
-          <ThemeToggle />
+      <div className="flex min-h-dvh w-1/2 flex-col px-6 py-6 max-lg:w-full max-lg:px-[8%]">
+        <div className="flex items-center justify-between gap-3">
+          <Wordmark className="lg:hidden" />
+          <div className="ml-auto flex items-center gap-3">
+            <Link href="/courses" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+              {pick(locale, "কোর্স দেখুন →", "Browse courses →")}
+            </Link>
+            <LocaleToggle />
+            <ThemeToggle />
+          </div>
         </div>
-        {rightPanel}
+        <div className="my-auto py-8">{rightPanel}</div>
       </div>
     </section>
   );

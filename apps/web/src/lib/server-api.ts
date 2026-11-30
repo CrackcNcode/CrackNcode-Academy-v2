@@ -9,7 +9,10 @@ const apiInternal = () => (process.env.API_INTERNAL_URL || "http://localhost:502
 
 export async function serverGet<T>(path: string, revalidate = 300): Promise<T | null> {
   try {
-    const res = await fetch(`${apiInternal()}/api${path}`, { next: { revalidate }, headers: { accept: "application/json" } });
+    const res = await fetch(`${apiInternal()}/api${path}`, {
+      ...(revalidate === 0 ? { cache: "no-store" as const } : { next: { revalidate } }),
+      headers: { accept: "application/json" },
+    });
     if (!res.ok) return null;
     return (await res.json()) as T;
   } catch {

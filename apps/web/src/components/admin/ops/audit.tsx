@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, ScrollText, X } from "lucide-react";
-import { EmptyState, Skeleton, cn } from "@open-lms/ui";
-import type { AuditEntry } from "@open-lms/types";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronRight, Eye, ScrollText, X } from "lucide-react";
+import { Badge, EmptyState, Skeleton, cn } from "@open-lms/ui";
+import type { AuditEntry, ImpersonationSessionRow } from "@open-lms/types";
 import { api } from "@/lib/api";
 import { humanizeAction, prettyJson } from "@/lib/admin-ops";
 import { usePagedList } from "@/lib/hooks/queries";
@@ -25,6 +26,7 @@ const GROUPS = [
   { value: "order", label: "Orders", prefix: "order." },
   { value: "refund", label: "Refunds", prefix: "refund." },
   { value: "certificate", label: "Certificates", prefix: "certificate." },
+  { value: "impersonation", label: "Impersonation", prefix: "impersonation." },
   { value: "settings", label: "Settings", prefix: "settings." },
 ] as const;
 type Group = (typeof GROUPS)[number]["value"];
@@ -91,6 +93,7 @@ function AuditInner() {
       }
       testId="admin-audit"
     >
+      {group === "impersonation" ? <ImpersonationHistorySection /> : null}
       {list.isError && !list.items.length ? (
         <ErrorState error={list.error} onRetry={() => void list.refetch()} />
       ) : list.isPending ? (
@@ -190,5 +193,76 @@ function AuditRow({ entry: e, onActor, onEntity }: { entry: AuditEntry; onActor:
         </pre>
       ) : null}
     </li>
+  );
+}
+
+function ImpersonationHistorySection() {
+  const q = useQuery({
+    queryKey: ["admin", "impersonation-history"],
+    queryFn: () => api().admin.impersonationHistory(50),
+  });
+
+  return (
+    <section className="mb-6 rounded-card border border-border bg-card p-4" data-testid="impersonation-history">
+      <div className="mb-3 flex items-center gap-2">
+        <Eye className="size-4 text-primary" />
+        <h2 className="font-display text-[16px] font-semibold text-foreground">Impersonation History</h2>
+      </div>
+      {q.isPending ? (
+        <Skeleton className="h-24 w-full" />
+      ) : !q.data?.length ? (
+        <p className="text-[13px] text-muted-foreground">No impersonation sessions recorded yet.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-[13px]">
+            <thead className="border-b border-border text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <tr>
+                <th className="py-2 pr-3">Admin</th>
+                <th className="py-2 pr-3">Target User</th>
+                <th className="py-2 pr-3">Mode</th>
+                <th className="py-2 pr-3">Reason</th>
+                <th className="py-2 pr-3">Started</th>
+                <th className="py-2">Status / Ended</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {q.data.map((row: ImpersonationSessionRow) => (
+                <tr key={row.id}>
+                  <td className="py-2.5 pr-3">
+                    <span className="font-medium text-foreground">{row.adminDisplayName}</span>
+                    <span className="block text-[11.5px] text-muted-foreground">@{row.adminUsername}</span>
+                  </td>
+                  <td className="py-2.5 pr-3">
+                    <span className="font-medium text-foreground">{row.targetDisplayName}</span>
+                    <span className="block text-[11.5px] text-muted-foreground">{row.targetEmail}</span>
+                  </td>
+                  <td className="py-2.5 pr-3">
+                    <Badge tone={row.mode === "INTERACTIVE" ? "warning" : "neutral"}>
+                      {row.mode === "INTERACTIVE" ? "Interactive" : "Read-Only"}
+                    </Badge>
+                  </td>
+                  <td className="max-w-xs py-2.5 pr-3 text-muted-foreground">{row.reason}</td>
+                  <td className="py-2.5 pr-3 text-muted-foreground" title={fullTimestamp(row.createdAt)}>
+                    {relativeTime(row.createdAt)}
+                    {row.ip ? <span className="block text-[11px]">{row.ip}</span> : null}
+                  </td>
+                  <td className="py-2.5 text-muted-foreground">
+                    {row.endedAt ? (
+                      <span title={fullTimestamp(row.endedAt)}>
+                        {row.endedReason ?? "Ended"} ({relativeTime(row.endedAt)})
+                      </span>
+                    ) : new Date(row.expiresAt) > new Date() ? (
+                      <Badge tone="danger">Active</Badge>
+                    ) : (
+                      <span>Expired</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }

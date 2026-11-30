@@ -2,7 +2,7 @@
  * Who is asking. Services take an `Actor` (or a nullable one for public reads) instead
  * of an Express request, so they are callable from routes, jobs and tests alike.
  */
-import type { AdminArea, RoleBadge, UserRole, UserStatus } from "@open-lms/types";
+import type { AdminArea, ImpersonationMode, RoleBadge, UserRole, UserStatus } from "@open-lms/types";
 import { canOpenAreaForSubject, hasPermission } from "../domain/admin-permissions";
 import { forbidden, unauthenticated } from "./errors";
 
@@ -16,6 +16,12 @@ export interface Actor {
   roles?: RoleBadge[];
   permissionKeys?: Set<string>;
   isSuperAdmin?: boolean;
+  /** Present when this actor is an impersonated session started by an authorized admin. */
+  impersonation?: {
+    sessionId: string;
+    adminId: string;
+    mode: ImpersonationMode;
+  };
 }
 
 export interface RequestMeta {

@@ -11,7 +11,7 @@ const AREAS: Record<Exclude<UserRole, "LEARNER">, AdminArea[]> = {
   ADMIN: [
     "overview", "courses", "learners", "grading", "orders", "plans", "coupons",
     "certificates", "moderation", "staff", "employees", "departments", "tasks",
-    "settings", "audit",
+    "recruitment", "tuition", "settings", "audit",
   ],
   SUPPORT: ["overview", "courses", "learners", "grading", "orders", "certificates", "moderation", "tasks"],
   FINANCE: ["overview", "orders", "plans", "coupons", "tasks"],
@@ -28,7 +28,7 @@ const groups = (s: AdminSession) => visibleNav(s).map((g) => g.label);
 
 describe("permission-filtered sidebar", () => {
   it("shows SUPER_ADMIN every area including dynamic roles and permissions", () => {
-    expect(groups(session("SUPER_ADMIN"))).toEqual([null, "Teaching", "Learners", "Commerce", "Organization & Tasks", "Academy"]);
+    expect(groups(session("SUPER_ADMIN"))).toEqual([null, "Teaching", "Learners", "Commerce", "Organization & Tasks", "Recruitment & Applications", "Academy"]);
     const l = labels(session("SUPER_ADMIN"));
     expect(l).toContain("Role Management");
     expect(l).toContain("Permission Management");

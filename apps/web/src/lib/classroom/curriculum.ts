@@ -1,5 +1,6 @@
 /** Pure helpers over the classroom curriculum: order, neighbours, ring values, labels. */
 import type { Classroom, ClassroomItem, ClassroomSection } from "@open-lms/types";
+import { formatNumber, pick, type Locale } from "@/lib/i18n";
 
 export interface FlatItem {
   item: ClassroomItem;
@@ -52,33 +53,36 @@ export function ringPercent(item: ClassroomItem): number {
 }
 
 /** The short status after the duration: "Best 80%", "Passed", "Waiting for review". */
-export function itemStatusLabel(item: ClassroomItem): string | null {
+export function itemStatusLabel(item: ClassroomItem, locale: Locale = "en"): string | null {
   const s = item.status;
   if (!s) return null;
   if (s.kind === "QUIZ") {
     if (s.bestPercent === null) return null;
-    return `${s.passed ? "Passed" : "Best"} ${Math.round(s.bestPercent)}%`;
+    const pct = formatNumber(Math.round(s.bestPercent), locale);
+    return s.passed
+      ? pick(locale, `পাস ${pct}%`, `Passed ${pct}%`)
+      : pick(locale, `সর্বোচ্চ ${pct}%`, `Best ${pct}%`);
   }
   switch (s.submission) {
     case "SUBMITTED":
-      return "Waiting for review";
+      return pick(locale, "রিভিউয়ের অপেক্ষায়", "Waiting for review");
     case "CHANGES_REQUESTED":
-      return "Changes requested";
+      return pick(locale, "পরিবর্তন প্রয়োজন", "Changes requested");
     case "APPROVED":
-      return "Approved";
+      return pick(locale, "অনুমোদিত", "Approved");
     case "REJECTED":
-      return "Not approved";
+      return pick(locale, "অনুমোদিত নয়", "Not approved");
     default:
       return null;
   }
 }
 
-export function itemKindLabel(item: Pick<ClassroomItem, "kind" | "lectureKind">): string {
-  if (item.kind === "QUIZ") return "Quiz";
-  if (item.kind === "ASSIGNMENT") return "Assignment";
-  if (item.lectureKind === "ARTICLE") return "Article";
+export function itemKindLabel(item: Pick<ClassroomItem, "kind" | "lectureKind">, locale: Locale = "en"): string {
+  if (item.kind === "QUIZ") return pick(locale, "কুইজ", "Quiz");
+  if (item.kind === "ASSIGNMENT") return pick(locale, "অ্যাসাইনমেন্ট", "Assignment");
+  if (item.lectureKind === "ARTICLE") return pick(locale, "আর্টিকেল", "Article");
   if (item.lectureKind === "PDF") return "PDF";
-  return "Video";
+  return pick(locale, "ভিডিও", "Video");
 }
 
 /** Updates one item inside the classroom (for optimistic bookmarks and progress). */

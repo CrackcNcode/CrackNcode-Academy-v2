@@ -49,7 +49,7 @@ const Input = memo(
           background: useMotionTemplate`
             radial-gradient(
               ${visible ? radius + "px" : "0px"} circle at ${mouseX}px ${mouseY}px,
-              #3b82f6,
+              hsl(var(--primary) / 0.35),
               transparent 80%
             )
           `,
@@ -62,7 +62,7 @@ const Input = memo(
         <input
           type={type}
           className={cn(
-            "shadow-input flex h-10 w-full rounded-md border-none bg-gray-50 px-3 py-2 text-sm text-black transition duration-300 group-hover/input:shadow-none file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-neutral-400 focus-visible:outline-none focus-visible:ring-[2px] focus-visible:ring-neutral-400 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-800 dark:text-white dark:shadow-[0px_0px_1px_1px_#404040] dark:focus-visible:ring-neutral-600",
+            "flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm transition duration-200 file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-subtle-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[invalid=true]:border-danger aria-[invalid=true]:focus-visible:ring-danger disabled:cursor-not-allowed disabled:opacity-50",
             className
           )}
           ref={ref}
@@ -144,7 +144,7 @@ const BoxReveal = memo(function BoxReveal({
           left: 0,
           right: 0,
           zIndex: 20,
-          background: boxColor ?? "#5046e6",
+          background: boxColor ?? "hsl(var(--primary))",
           borderRadius: 4,
         }}
       />
@@ -170,7 +170,7 @@ const Ripple = memo(function Ripple({
   return (
     <section
       className={cn(
-        "pointer-events-none absolute inset-0 flex items-center justify-center bg-neutral-50 [mask-image:linear-gradient(to_bottom,black,transparent)] dark:bg-white/5 dark:[mask-image:linear-gradient(to_bottom,white,transparent)]",
+        "pointer-events-none absolute inset-0 flex items-center justify-center bg-ground-2/60 [mask-image:linear-gradient(to_bottom,black,transparent)]",
         className
       )}
     >
@@ -231,7 +231,7 @@ const OrbitingCircles = memo(function OrbitingCircles({
           className="pointer-events-none absolute inset-0 size-full"
         >
           <circle
-            className="stroke-black/10 stroke-1 dark:stroke-white/10"
+            className="stroke-border stroke-1"
             cx="50%"
             cy="50%"
             r={radius}
@@ -248,7 +248,7 @@ const OrbitingCircles = memo(function OrbitingCircles({
           } as React.CSSProperties
         }
         className={cn(
-          "animate-orbit absolute flex size-full transform-gpu items-center justify-center rounded-full border bg-black/10 [animation-delay:calc(var(--delay)*1000ms)] dark:bg-white/10",
+          "animate-orbit absolute flex size-full transform-gpu items-center justify-center rounded-full border border-border bg-card/80 shadow-sm [animation-delay:calc(var(--delay)*1000ms)]",
           { "[animation-direction:reverse]": reverse },
           className
         )}
@@ -282,7 +282,7 @@ const TechOrbitDisplay = memo(function TechOrbitDisplay({
 }: TechnologyOrbitDisplayProps) {
   return (
     <section className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-lg">
-      <span className="pointer-events-none whitespace-pre-wrap bg-gradient-to-b from-black to-gray-300/80 bg-clip-text text-center text-6xl font-semibold leading-none text-transparent dark:from-white dark:to-slate-900/10 xl:text-7xl">
+      <span className="pointer-events-none whitespace-pre-wrap bg-gradient-to-b from-foreground to-muted-foreground/60 bg-clip-text text-center text-6xl font-semibold leading-none text-transparent xl:text-7xl">
         {text}
       </span>
 
@@ -381,14 +381,14 @@ const AnimatedForm = memo(function AnimatedForm({
   return (
     <section className="mx-auto flex w-96 max-w-full flex-col gap-4 max-md:w-full">
       <BoxReveal boxColor="var(--skeleton)" duration={0.3}>
-        <h1 className="text-3xl font-bold text-neutral-800 dark:text-neutral-100">
+        <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
           {header}
         </h1>
       </BoxReveal>
 
       {subHeader && (
         <BoxReveal boxColor="var(--skeleton)" duration={0.3} className="pb-1">
-          <p className="max-w-sm text-sm text-neutral-600 dark:text-neutral-300">
+          <p className="max-w-sm text-sm text-muted-foreground">
             {subHeader}
           </p>
         </BoxReveal>
@@ -403,7 +403,7 @@ const AnimatedForm = memo(function AnimatedForm({
             width="100%"
           >
             <button
-              className="group/btn relative h-10 w-full rounded-md border border-border bg-transparent font-medium outline-none hover:cursor-pointer"
+              className="group/btn relative h-10 w-full rounded-md border border-border bg-card font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               type="button"
               onClick={onGoogleLogin}
             >
@@ -417,9 +417,9 @@ const AnimatedForm = memo(function AnimatedForm({
 
           <BoxReveal boxColor="var(--skeleton)" duration={0.3} width="100%">
             <section className="flex items-center gap-4">
-              <hr className="flex-1 border border-dashed border-neutral-300 dark:border-neutral-700" />
-              <p className="text-sm text-neutral-700 dark:text-neutral-300">or</p>
-              <hr className="flex-1 border border-dashed border-neutral-300 dark:border-neutral-700" />
+              <hr className="flex-1 border-0 border-t border-dashed border-border" />
+              <p className="text-sm text-muted-foreground">or</p>
+              <hr className="flex-1 border-0 border-t border-dashed border-border" />
             </section>
           </BoxReveal>
         </>
@@ -432,7 +432,13 @@ const AnimatedForm = memo(function AnimatedForm({
       )}
 
       <form onSubmit={onSubmit} noValidate>
-        <section className={cn("mb-2 grid grid-cols-1 gap-2", fieldPerRow > 1 && `md:grid-cols-${fieldPerRow}`)}>
+        <section
+          className={cn(
+            "mb-2 grid grid-cols-1 gap-2",
+            fieldPerRow === 2 && "md:grid-cols-2",
+            fieldPerRow === 3 && "md:grid-cols-3",
+          )}
+        >
           {fields.map((field) => {
             const fieldId = field.id ?? field.label;
             return (
@@ -441,7 +447,7 @@ const AnimatedForm = memo(function AnimatedForm({
                   <div className="flex items-center gap-1">
                     <Label htmlFor={fieldId}>{field.label}</Label>
                     {field.required !== false && (
-                      <span className="text-sm font-medium text-red-500" aria-hidden="true">*</span>
+                      <span className="text-sm font-medium text-danger" aria-hidden="true">*</span>
                     )}
                   </div>
                 </BoxReveal>
@@ -467,6 +473,7 @@ const AnimatedForm = memo(function AnimatedForm({
                       autoComplete={field.autoComplete}
                       autoFocus={field.autoFocus}
                       aria-invalid={!!field.error || undefined}
+                      className={field.type === "password" ? "pr-10" : undefined}
                       onChange={field.onChange}
                     />
 
@@ -475,16 +482,16 @@ const AnimatedForm = memo(function AnimatedForm({
                         type="button"
                         aria-label={visible ? "Hide password" : "Show password"}
                         onClick={() => setVisible((v) => !v)}
-                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-sm text-muted-foreground hover:text-foreground"
+                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-sm text-subtle-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:text-foreground"
                       >
-                        {visible ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}
+                        {visible ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                       </button>
                     )}
                   </section>
 
                   <section className="min-h-4">
                     {field.error && (
-                      <p className="text-xs text-red-500">{field.error}</p>
+                      <p role="alert" className="text-xs text-danger">{field.error}</p>
                     )}
                   </section>
                 </BoxReveal>
@@ -502,7 +509,7 @@ const AnimatedForm = memo(function AnimatedForm({
           overflow="visible"
         >
           <button
-            className="group/btn relative block h-10 w-full rounded-md bg-gradient-to-br from-zinc-200 to-zinc-200 font-medium text-black shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset] outline-none hover:cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-800 dark:from-zinc-900 dark:to-zinc-900 dark:text-white dark:shadow-[0px_1px_0px_0px_var(--zinc-800)_inset,0px_-1px_0px_0px_var(--zinc-800)_inset]"
+            className="group/btn relative block h-10 w-full rounded-md bg-primary font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60"
             type="submit"
             disabled={isSubmitting}
             data-testid={submitTestId}
@@ -517,7 +524,7 @@ const AnimatedForm = memo(function AnimatedForm({
             <section className="mt-4 text-center">
               <button
                 type="button"
-                className="text-sm text-blue-500 outline-none hover:cursor-pointer hover:underline"
+                className="rounded-sm text-sm font-medium text-link transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={goTo}
               >
                 {textVariantButton}
@@ -535,8 +542,8 @@ const AnimatedForm = memo(function AnimatedForm({
 const BottomGradient = () => {
   return (
     <>
-      <span className="absolute inset-x-0 -bottom-px block h-px w-full bg-gradient-to-r from-transparent via-cyan-500 to-transparent opacity-0 transition duration-500 group-hover/btn:opacity-100" />
-      <span className="absolute inset-x-10 -bottom-px mx-auto block h-px w-1/2 bg-gradient-to-r from-transparent via-indigo-500 to-transparent opacity-0 blur-sm transition duration-500 group-hover/btn:opacity-100" />
+      <span className="absolute inset-x-0 -bottom-px block h-px w-full bg-gradient-to-r from-transparent via-primary to-transparent opacity-0 transition duration-500 group-hover/btn:opacity-100" />
+      <span className="absolute inset-x-10 -bottom-px mx-auto block h-px w-1/2 bg-gradient-to-r from-transparent via-primary/70 to-transparent opacity-0 blur-sm transition duration-500 group-hover/btn:opacity-100" />
     </>
   );
 };

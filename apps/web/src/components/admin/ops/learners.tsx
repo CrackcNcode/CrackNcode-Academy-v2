@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Users } from "lucide-react";
+import { Eye, Plus, Users } from "lucide-react";
 import { isApiError } from "@open-lms/api-client";
 import { Badge, Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, Input, Skeleton, Textarea, cn, toast } from "@open-lms/ui";
 import type { AdminCourseRow, AdminDownloadRow, AdminEnrollment, AdminLearnerDetail, AdminUserRow, Page, UserStatus } from "@open-lms/types";
@@ -17,6 +17,7 @@ import { qk } from "@/lib/query-keys";
 import { relativeTime } from "@/lib/time";
 import { UserAvatar } from "@/components/common/user-bits";
 import { AdminPage, DataTable, DetailSection, DetailSheet, FactList, FilterBar, ReasonDialog, SearchInput, pagedTable, useAdminSession, useUrlState, type Column } from "../shell";
+import { ImpersonateDialog, type ImpersonateTarget } from "../rbac/impersonate-dialog";
 
 type StatusTab = "all" | UserStatus;
 const TABS: { value: StatusTab; label: string }[] = [
@@ -110,6 +111,7 @@ function LearnerSheet({ id, onClose }: { id: string | null; onClose: () => void 
   const me = useMe();
   const session = useAdminSession();
   const [dialog, setDialog] = useState<Dialogs>(null);
+  const [impersonateTarget, setImpersonateTarget] = useState<ImpersonateTarget | null>(null);
   const detailKey = qk.admin.detail("learners", id ?? "");
   const q = useQuery({ queryKey: detailKey, queryFn: () => api().admin.learner(id!), enabled: !!id });
   const d = q.data;
@@ -152,6 +154,19 @@ function LearnerSheet({ id, onClose }: { id: string | null; onClose: () => void 
               <p className="text-[13px] text-muted-foreground">{protection === "SELF_ACTION" ? "This is your own account." : "Staff at or above your role can only be changed by an administrator."}</p>
             ) : (
               <>
+                {(session.isSuperAdmin || session.canPerm("users.impersonate")) &&
+                d.role !== "SUPER_ADMIN" &&
+                d.status !== "BANNED" &&
+                d.status !== "DEACTIVATED" ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setImpersonateTarget({ id: d.id, displayName: d.displayName, username: d.username, email: d.email })}
+                    data-testid="learner-view-as-user"
+                  >
+                    <Eye className="size-3.5" /> View as User
+                  </Button>
+                ) : null}
                 {acts.suspend ? (
                   <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "suspend" })} data-testid="learner-suspend">
                     Suspend
@@ -377,6 +392,7 @@ function LearnerSheet({ id, onClose }: { id: string | null; onClose: () => void 
           <GrantDialog open={dialog?.kind === "grant"} learner={d} onClose={() => setDialog(null)} onDone={applyEnrollment} />
         </>
       ) : null}
+      <ImpersonateDialog target={impersonateTarget} onClose={() => setImpersonateTarget(null)} />
     </>
   );
 }

@@ -16,7 +16,11 @@ const REFERENCES = sql`
   OR EXISTS (SELECT 1 FROM lectures r WHERE r.pdf_upload_id = mu.id)
   OR EXISTS (SELECT 1 FROM lecture_resources r WHERE r.upload_id = mu.id)
   OR EXISTS (SELECT 1 FROM submission_files r WHERE r.upload_id = mu.id)
-  OR EXISTS (SELECT 1 FROM settings r WHERE r.key = 'academy' AND r.value ->> 'logoUploadId' = mu.id)`;
+  OR EXISTS (
+    SELECT 1 FROM settings r
+    WHERE r.key = 'academy'
+      AND r.value ->> 'faviconUploadId' = mu.id
+  )`;
 
 export class MediaRepository {
   findById(id: string, exec: Executor = db) {

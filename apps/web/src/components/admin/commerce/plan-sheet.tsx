@@ -4,10 +4,11 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus, X } from "lucide-react";
+import { Plus, Trash2, X } from "lucide-react";
 import { isApiError } from "@open-lms/api-client";
 import { Button, Field, IconButton, Input, Select, Textarea, toast } from "@open-lms/ui";
 import type { AdminPlan, BillingInterval } from "@open-lms/types";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { exponentOf, formatMoney } from "@/lib/money";
@@ -49,6 +50,7 @@ function PlanFormBody({ plan, onClose, onCreated }: { plan: AdminPlan | null; on
   const [rows, setRows] = useState<PlanPriceRow[]>(initialRows);
   const [priceErrors, setPriceErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const pricesDirty = JSON.stringify(rows.map(({ key: _k, ...r }) => r)) !== JSON.stringify(initialRows.map(({ key: _k, ...r }) => r));
 
@@ -103,7 +105,23 @@ function PlanFormBody({ plan, onClose, onCreated }: { plan: AdminPlan | null; on
   const e = formState.errors;
   const currencyOptions = (current: string) => [...new Set([...currencies, current])].map((c) => ({ value: c, label: c }));
 
+  const handleDelete = async () => {
+    if (!plan) return;
+    try {
+      await api().adminCommerce.deletePlan(plan.id);
+      qc.setQueryData<AdminPlan[]>(qk.admin.list("plans"), (old) => (old ? old.filter((p) => p.id !== plan.id) : old));
+      void qc.invalidateQueries({ queryKey: qk.admin.list("plans") });
+      void qc.invalidateQueries({ queryKey: ["plans"] });
+      toast.success({ title: `Deleted "${plan.name}".` });
+      onClose();
+    } catch (err) {
+      toast.error({ title: errorMessage(err) });
+      throw err;
+    }
+  };
+
   return (
+    <>
     <form onSubmit={(ev) => void submit(ev)} noValidate className="flex min-h-full flex-col" data-testid="plan-form">
       <DetailSection title="Details">
         <div className="space-y-4">
@@ -220,6 +238,12 @@ function PlanFormBody({ plan, onClose, onCreated }: { plan: AdminPlan | null; on
       </DetailSection>
 
       <div className="sticky bottom-0 mt-auto flex items-center justify-end gap-2 border-t border-border bg-card py-3">
+        {plan ? (
+          <Button type="button" variant="outline" className="mr-auto border-danger/30 text-danger hover:bg-danger-soft" onClick={() => setConfirmDelete(true)} disabled={busy} data-testid="plan-delete">
+            <Trash2 className="mr-1.5 size-4" />
+            Delete
+          </Button>
+        ) : null}
         {formError ? (
           <p role="alert" className="mr-auto text-[13px] font-medium text-danger">
             {formError}
@@ -233,5 +257,22 @@ function PlanFormBody({ plan, onClose, onCreated }: { plan: AdminPlan | null; on
         </Button>
       </div>
     </form>
+    {plan ? (
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title={`Delete "${plan.name}"?`}
+        description={
+          plan.activeSubscribers > 0
+            ? `This plan has ${plan.activeSubscribers} active subscriber(s). Plans with subscriptions or order history cannot be deleted — archive it instead.`
+            : "This permanently removes the plan, its prices, and any coupon targets. Plans with existing subscriptions or order history cannot be deleted."
+        }
+        confirmLabel="Delete plan"
+        destructive
+        onConfirm={handleDelete}
+        testId="plan-delete-confirm"
+      />
+    ) : null}
+    </>
   );
 }

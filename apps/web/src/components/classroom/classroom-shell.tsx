@@ -4,17 +4,18 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Award, ListTree, Lock } from "lucide-react";
+import { ArrowLeft, Award, ChevronRight, ListTree, Lock, PlayCircle } from "lucide-react";
 import { isApiError } from "@open-lms/api-client";
-import { Button, DialogTitle, EmptyState, IconButton, Sheet, SheetContent, Skeleton } from "@open-lms/ui";
+import { Badge, Button, DialogTitle, EmptyState, IconButton, Sheet, SheetContent, Skeleton } from "@open-lms/ui";
 import { courseHref } from "@/components/course/course-card";
 import { ErrorState } from "@/components/common/states";
 import { RequireAuth } from "@/components/common/require-auth";
-import { AvatarMenu } from "@/components/shell/avatar-menu";
-import { ThemeToggle } from "@/components/shell/theme-toggle";
+import { Header } from "@/components/shell/header";
 import type { VideoPlayerHandle } from "@/components/player/video-player";
 import { api } from "@/lib/api";
-import { neighbours } from "@/lib/classroom/curriculum";
+import { findItem, itemKindLabel, neighbours } from "@/lib/classroom/curriculum";
+import { useDisplayCurrency } from "@/lib/currency";
+import { pick, useLocale } from "@/lib/i18n";
 import { qk } from "@/lib/query-keys";
 import { ClassroomProvider, learnHref, useClassroom, type ClassroomContextValue } from "./classroom-context";
 import { CompletionBanner } from "./completion";
@@ -29,9 +30,17 @@ export function ClassroomShell({ slug, children }: { slug: string; children: Rea
 }
 
 function ClassroomLoader({ slug, children }: { slug: string; children: ReactNode }) {
+  const { locale } = useLocale();
   const params = useParams<{ itemId?: string }>();
   const itemId = params?.itemId ? decodeURIComponent(params.itemId) : null;
   const query = useQuery({ queryKey: qk.classroom(slug), queryFn: () => api().learn.classroom(slug), staleTime: 60_000 });
+  const { currency } = useDisplayCurrency();
+  const courseQ = useQuery({
+    queryKey: qk.course(slug, currency),
+    queryFn: () => api().catalog.course(slug, currency),
+    staleTime: 60_000,
+    enabled: !!query.data,
+  });
   const player = useRef<VideoPlayerHandle | null>(null);
   const [finished, setFinished] = useState<{ serial: string | null } | null>(null);
   const [sheet, setSheet] = useState(false);
@@ -45,34 +54,47 @@ function ClassroomLoader({ slug, children }: { slug: string; children: ReactNode
   if (query.isPending) return <ShellSkeleton />;
   if (query.isError || !value) return <ClassroomBlocked slug={slug} error={query.error} onRetry={() => void query.refetch()} />;
 
+  const bundles = courseQ.data?.bundles ?? [];
+
   return (
     <ClassroomProvider value={value}>
-      <div className="flex h-dvh flex-col bg-background">
+      <div className="flex min-h-dvh flex-col bg-background">
         <a href="#main" className="sr-only z-[100] rounded-md bg-card px-3 py-2 font-semibold focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
-          Skip to lesson
+          {pick(locale, "লেসনে যান", "Skip to lesson")}
         </a>
-        <TopBar />
+        <Header />
         <KeyboardNav />
-        <div className="flex min-h-0 flex-1">
-          <main id="main" className="scrollbar-thin min-w-0 flex-1 overflow-y-auto" data-testid="classroom-main">
-            {finished ? (
+
+        <div className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-4 sm:px-6 sm:py-5">
+          <SubHeader />
+
+          {finished ? (
+            <div className="mb-5">
               <CompletionBanner
                 courseTitle={value.classroom.course.title}
                 serial={finished.serial ?? value.classroom.certificate?.serial ?? null}
                 certificateEnabled={value.classroom.course.certificateEnabled}
                 onDismiss={() => setFinished(null)}
               />
-            ) : null}
-            {children}
-          </main>
-          <aside className="scrollbar-thin hidden w-[340px] shrink-0 overflow-y-auto border-l border-border bg-card/40 lg:block xl:w-[380px]">
-            <CurriculumPanel />
-          </aside>
+            </div>
+          ) : null}
+
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_350px] xl:grid-cols-[minmax(0,1fr)_380px]">
+            <main id="main" className="min-w-0" data-testid="classroom-main">
+              {children}
+            </main>
+            <aside className="hidden lg:block">
+              <div className="sticky top-[calc(var(--header-height)+16px)]">
+                <CurriculumPanel bundles={bundles} />
+              </div>
+            </aside>
+          </div>
         </div>
+
         <Sheet open={sheet} onOpenChange={setSheet}>
-          <SheetContent side="right" width="max-w-[400px]" className="overflow-y-auto">
-            <DialogTitle className="sr-only">Course content</DialogTitle>
-            <CurriculumPanel onNavigate={() => setSheet(false)} />
+          <SheetContent side="right" width="max-w-[400px]" className="overflow-y-auto p-4">
+            <DialogTitle className="sr-only">{pick(locale, "কোর্স কন্টেন্ট", "Course content")}</DialogTitle>
+            <CurriculumPanel bundles={bundles} onNavigate={() => setSheet(false)} />
           </SheetContent>
         </Sheet>
       </div>
@@ -80,49 +102,51 @@ function ClassroomLoader({ slug, children }: { slug: string; children: ReactNode
   );
 }
 
-function TopBar() {
-  const { slug, classroom, openCurriculum } = useClassroom();
-  const e = classroom.enrollment;
-  const percent = e?.progressPercent ?? 0;
+function SubHeader() {
+  const { slug, classroom, itemId, openCurriculum } = useClassroom();
+  const { locale } = useLocale();
+  const current = itemId ? findItem(classroom.sections, itemId) : null;
+  const kindLabel = current ? itemKindLabel(current.item, locale) : null;
+
   return (
-    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 backdrop-blur sm:px-4" data-testid="classroom-topbar">
-      <IconButton asChild label="Back to the course page" variant="ghost">
-        <Link href={courseHref(slug)} data-testid="classroom-back">
-          <ArrowLeft />
-        </Link>
-      </IconButton>
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-display text-[15.5px] font-semibold tracking-[-0.01em]" title={classroom.course.title}>
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3" data-testid="classroom-topbar">
+      <div className="flex min-w-0 flex-1 items-center gap-2 text-[13.5px]">
+        <IconButton asChild label={pick(locale, "কোর্স পেজে ফিরে যান", "Back to the course page")} variant="ghost" size="sm">
+          <Link href={courseHref(slug)} data-testid="classroom-back">
+            <ArrowLeft />
+          </Link>
+        </IconButton>
+        <Link href={courseHref(slug)} className="truncate font-semibold text-foreground transition-colors hover:text-primary">
           {classroom.course.title}
-        </p>
-        {e ? (
-          <div className="mt-1 flex max-w-[360px] items-center gap-2" data-testid="classroom-progress">
-            <div className="h-1 flex-1 overflow-hidden rounded-full bg-ground-2" role="progressbar" aria-label="Course progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-              <div className={percent >= 100 ? "h-full rounded-full bg-success transition-[width] duration-500" : "h-full rounded-full bg-brand transition-[width] duration-500"} style={{ width: `${percent}%` }} />
-            </div>
-            <span className="shrink-0 text-[12px] tabular-nums text-muted-foreground">
-              {percent >= 100 ? "Completed" : `${percent}%`}
-              <span className="hidden sm:inline">
-                {" "}
-                · {e.completedItems} of {e.totalItems}
-              </span>
-            </span>
-          </div>
+        </Link>
+        {current ? (
+          <>
+            <ChevronRight className="size-3.5 shrink-0 text-subtle-foreground" aria-hidden />
+            <span className="truncate text-muted-foreground">{current.item.title}</span>
+          </>
         ) : null}
       </div>
-      {classroom.certificate ? (
-        <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-          <Link href={`/verify/${encodeURIComponent(classroom.certificate.serial)}`} data-testid="classroom-certificate">
-            <Award /> Certificate
-          </Link>
+
+      <div className="flex shrink-0 items-center gap-2">
+        {classroom.certificate ? (
+          <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
+            <Link href={`/verify/${encodeURIComponent(classroom.certificate.serial)}`} data-testid="classroom-certificate">
+              <Award className="mr-1.5 size-3.5 text-primary" /> {pick(locale, "সার্টিফিকেট", "Certificate")}
+            </Link>
+          </Button>
+        ) : null}
+        {kindLabel ? (
+          <Badge tone="primary" className="gap-1.5">
+            <PlayCircle className="size-3.5" aria-hidden />
+            {kindLabel}
+          </Badge>
+        ) : null}
+        <Button type="button" variant="outline" size="sm" className="lg:hidden" onClick={openCurriculum} data-testid="classroom-open-curriculum">
+          <ListTree className="mr-1.5 size-4" />
+          {pick(locale, "কন্টেন্ট", "Content")}
         </Button>
-      ) : null}
-      <ThemeToggle testId="classroom-theme" />
-      <IconButton label="Course content" className="lg:hidden" onClick={openCurriculum} data-testid="classroom-open-curriculum">
-        <ListTree />
-      </IconButton>
-      <AvatarMenu />
-    </header>
+      </div>
+    </div>
   );
 }
 
@@ -148,26 +172,29 @@ function KeyboardNav() {
 }
 
 function ClassroomBlocked({ slug, error, onRetry }: { slug: string; error: unknown; onRetry: () => void }) {
+  const { locale } = useLocale();
   const access = isApiError(error) && error.code === "COURSE_ACCESS_REQUIRED";
   const lapsed = access && error.reason && error.reason !== "NOT_ENROLLED";
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="flex h-14 items-center gap-3 border-b border-border px-4">
-        <IconButton asChild label="Back to the course page" variant="ghost">
-          <Link href={courseHref(slug)}>
-            <ArrowLeft />
-          </Link>
-        </IconButton>
-      </header>
+    <div className="flex min-h-dvh flex-col bg-background">
+      <Header />
       <div className="flex flex-1 items-center justify-center px-4">
         {access ? (
           <EmptyState
             icon={<Lock />}
-            title={lapsed ? "Your access to this course ended" : "You need access to this course"}
-            description={lapsed ? "Your progress is saved. Renew access from the course page to continue." : "Enroll from the course page to open the lessons."}
+            title={
+              lapsed
+                ? pick(locale, "এই কোর্সে আপনার অ্যাক্সেসের মেয়াদ শেষ হয়েছে", "Your access to this course ended")
+                : pick(locale, "এই কোর্সে আপনার অ্যাক্সেস প্রয়োজন", "You need access to this course")
+            }
+            description={
+              lapsed
+                ? pick(locale, "আপনার অগ্রগতি সংরক্ষিত আছে। চালিয়ে যেতে কোর্স পেজ থেকে অ্যাক্সেস নবায়ন করুন।", "Your progress is saved. Renew access from the course page to continue.")
+                : pick(locale, "লেসনগুলো খুলতে কোর্স পেজ থেকে এনরোল করুন।", "Enroll from the course page to open the lessons.")
+            }
             action={
               <Button asChild>
-                <Link href={courseHref(slug)}>Go to the course page</Link>
+                <Link href={courseHref(slug)}>{pick(locale, "কোর্স পেজে যান", "Go to the course page")}</Link>
               </Button>
             }
           />
@@ -181,22 +208,16 @@ function ClassroomBlocked({ slug, error, onRetry }: { slug: string; error: unkno
 
 function ShellSkeleton() {
   return (
-    <div className="flex h-dvh flex-col" aria-busy="true" aria-label="Loading the classroom">
-      <div className="flex h-14 items-center gap-3 border-b border-border px-4">
-        <Skeleton className="size-9 rounded-full" />
-        <div className="flex-1 space-y-2">
-          <Skeleton className="h-4 w-64" />
-          <Skeleton className="h-1 w-48" />
+    <div className="flex min-h-dvh flex-col bg-background" aria-busy="true" aria-label="Loading the classroom">
+      <div className="h-header border-b border-border" />
+      <div className="mx-auto grid w-full max-w-[1400px] flex-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_350px] xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div>
+          <Skeleton className="aspect-video w-full rounded-card" />
+          <Skeleton className="mt-5 h-28 w-full rounded-card" />
         </div>
-      </div>
-      <div className="flex flex-1">
-        <div className="flex-1 p-4 sm:p-6">
-          <Skeleton className="mx-auto aspect-video w-full max-w-[1100px] rounded-card" />
-          <Skeleton className="mx-auto mt-5 h-6 w-full max-w-[1100px]" />
-        </div>
-        <div className="hidden w-[340px] space-y-3 border-l border-border p-4 lg:block xl:w-[380px]">
+        <div className="hidden space-y-3 lg:block">
           {Array.from({ length: 8 }, (_, i) => (
-            <Skeleton key={i} className="h-10 w-full" />
+            <Skeleton key={i} className="h-12 w-full rounded-lg" />
           ))}
         </div>
       </div>

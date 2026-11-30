@@ -161,7 +161,7 @@
 }
 
 :root {
-  --skeleton: hsl(var(--muted));
+  --skeleton: hsl(var(--border));
 }
 
 @keyframes ripple {
@@ -183,6 +183,64 @@
   }
 }
 
+@keyframes orbit-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbit-ccw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes light-sweep {
+  0%,
+  65% {
+    transform: translateX(-160%) skewX(-20deg);
+    opacity: 0;
+  }
+  75% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+@keyframes float-subtle {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes label-cycle {
+  0%,
+  10%,
+  45%,
+  100% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  18%,
+  37% {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+}
+
 .animate-ripple {
   animation: ripple 3.4s ease infinite;
 }
@@ -191,11 +249,48 @@
   animation: orbit calc(var(--duration) * 1s) linear infinite;
 }
 
+.animate-orbit-cw {
+  animation: orbit-cw var(--orbit-duration, 40s) linear infinite;
+}
+
+.animate-orbit-ccw {
+  animation: orbit-ccw var(--orbit-duration, 40s) linear infinite;
+}
+
+.animate-light-sweep {
+  animation: light-sweep 6.5s ease-in-out infinite;
+}
+
+.animate-float-subtle {
+  animation: float-subtle 4.5s ease-in-out infinite;
+}
+
+.animate-label-cycle {
+  animation: label-cycle 18s ease-in-out infinite;
+}
+
 /* CrackNCode Academy Editorial Utilities */
 .hairline-grid {
-  background-image: linear-gradient(to right, hsl(var(--border)) 1px, transparent 1px),
-    linear-gradient(to bottom, hsl(var(--border)) 1px, transparent 1px);
+  background-image: linear-gradient(to right, rgba(120, 130, 150, 0.085) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(120, 130, 150, 0.085) 1px, transparent 1px);
   background-size: 42px 42px;
+}
+
+:root[data-theme="dark"] .hairline-grid {
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+}
+
+@media (max-width: 639px) {
+  .hairline-grid {
+    background-image: linear-gradient(to right, rgba(120, 130, 150, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(120, 130, 150, 0.06) 1px, transparent 1px);
+  }
+
+  :root[data-theme="dark"] .hairline-grid {
+    background-image: linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  }
 }
 
 .dot-grid {
@@ -215,11 +310,55 @@
 .ticker-track {
   display: flex;
   width: max-content;
+  will-change: transform;
   animation: cn-ticker 36s linear infinite;
 }
 
 .ticker-track:hover {
   animation-play-state: paused;
+}
+
+@keyframes cn-tech-float {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(-10px);
+    opacity: 0.55;
+  }
+}
+
+.tech-float-item {
+  display: inline-block;
+  will-change: transform, opacity;
+  animation: cn-tech-float 2.4s ease-in-out infinite;
+}
+
+@keyframes cn-update-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(237, 0, 43, 0);
+  }
+  50% {
+    transform: scale(1.04);
+    box-shadow: 0 0 12px 2px rgba(237, 0, 43, 0.52);
+  }
+}
+
+.update-badge-pulse {
+  will-change: transform, box-shadow;
+  animation: cn-update-pulse 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track,
+  .tech-float-item,
+  .update-badge-pulse {
+    animation: none;
+  }
 }
 
 .cn-card {
@@ -231,4 +370,23 @@
 .cn-card:hover {
   transform: translate(-2px, -2px);
   box-shadow: 4px 4px 0 0 hsl(var(--ink));
+}
+
+.cn-course-card {
+  transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
+}
+
+.cn-course-card:hover {
+  transform: translate(-2px, -2px);
+  border-color: #F20D18;
+  box-shadow: 4px 4px 0 0 #F20D18;
+}
+
+html:lang(bn) body {
+  line-height: 1.65;
+  letter-spacing: 0;
+}
+
+html:lang(bn) .lms-prose {
+  line-height: 1.8;
 }

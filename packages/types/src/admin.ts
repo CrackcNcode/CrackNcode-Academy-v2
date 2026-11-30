@@ -15,7 +15,7 @@ import type {
 export const ADMIN_AREAS = [
   "overview", "courses", "learners", "grading", "orders", "plans", "coupons",
   "certificates", "moderation", "staff", "roles", "permissions", "employees",
-  "departments", "tasks", "videoSecurity", "settings", "audit",
+  "departments", "tasks", "recruitment", "tuition", "videoSecurity", "settings", "audit",
 ] as const;
 export type AdminArea = (typeof ADMIN_AREAS)[number];
 export type AdminPermissions = Record<AdminArea, boolean>;
@@ -446,7 +446,7 @@ export interface TaxRule {
 export interface LmsSettings {
   academyName: string;
   tagline: string;
-  logoUploadId: string | null;
+  faviconUploadId: string | null;
   registration: "OPEN" | "CLOSED";
   supportEmail: string | null;
   currencies: { enabled: string[]; default: string };

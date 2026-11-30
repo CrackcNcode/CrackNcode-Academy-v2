@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ImageUp, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { isApiError, validateUpload } from "@open-lms/api-client";
 import { Button, Checkbox, Field, IconButton, Input, Select, Skeleton, Switch, Textarea, cn, toast } from "@open-lms/ui";
 import type { IntegrationStatus, LmsSettings } from "@open-lms/types";
@@ -12,6 +12,8 @@ import {
   type Errors, type Gateway, type SectionDef,
 } from "@/lib/admin-settings";
 import { errorMessage } from "@/lib/errors";
+import { pick, useLocale } from "@/lib/i18n";
+import { LogoMark } from "@/components/common/wordmark";
 import { useAcademyMeta } from "@/lib/meta";
 import { qk } from "@/lib/query-keys";
 import { ErrorState } from "@/components/common/states";
@@ -30,8 +32,17 @@ export function AdminSettings() {
 
 function SettingsInner() {
   const q = useQuery({ queryKey: settingsKey, queryFn: () => api().admin.settings() });
+  const { locale } = useLocale();
   return (
-    <AdminPage title="Settings" description="How the academy looks, sells and teaches. Each section saves on its own." testId="admin-settings">
+    <AdminPage
+      title={pick(locale, "নিরাপত্তা ও সেটিংস", "Settings")}
+      description={pick(
+        locale,
+        "একাডেমির চেহারা, বিক্রয় এবং শিক্ষাদান পদ্ধতি। প্রতিটি সেকশন আলাদাভাবে সংরক্ষিত হয়।",
+        "How the academy looks, sells and teaches. Each section saves on its own.",
+      )}
+      testId="admin-settings"
+    >
       {q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : !q.data ? (
@@ -46,10 +57,10 @@ function SettingsInner() {
         </div>
       ) : (
         <div className="max-w-[720px]">
-          <nav aria-label="Settings sections" className="mb-8 flex flex-wrap gap-x-5 gap-y-1 text-[13.5px]">
-            {SECTIONS.map(([id, label]) => (
+          <nav aria-label={pick(locale, "সেটিংস সেকশন", "Settings sections")} className="mb-8 flex flex-wrap gap-x-5 gap-y-1 text-[13.5px]">
+            {SECTIONS.map(([id, label, labelBn]) => (
               <a key={id} href={`#${id}`} className="text-muted-foreground hover:text-foreground hover:underline">
-                {label}
+                {pick(locale, labelBn, label)}
               </a>
             ))}
           </nav>
@@ -70,16 +81,16 @@ function SettingsInner() {
 }
 
 const SECTIONS = [
-  ["academy", "Academy"],
-  ["currencies", "Currencies and payments"],
-  ["tax", "Tax"],
-  ["seller", "Seller details"],
-  ["learning", "Learning"],
-  ["offline", "Offline downloads"],
-  ["certificates", "Certificates"],
-  ["analytics", "Analytics"],
-  ["mobile", "Mobile app"],
-  ["integrations", "Integrations"],
+  ["academy", "Academy", "একাডেমি"],
+  ["currencies", "Currencies and payments", "মুদ্রা ও পেমেন্ট"],
+  ["tax", "Tax", "কর (Tax)"],
+  ["seller", "Seller details", "বিক্রেতার তথ্য"],
+  ["learning", "Learning", "লার্নিং"],
+  ["offline", "Offline downloads", "অফলাইন ডাউনলোড"],
+  ["certificates", "Certificates", "সার্টিফিকেট"],
+  ["analytics", "Analytics", "অ্যানালিটিক্স"],
+  ["mobile", "Mobile app", "মোবাইল অ্যাপ"],
+  ["integrations", "Integrations", "ইন্টিগ্রেশন"],
 ] as const;
 
 // ─── Section plumbing ───────────────────────────────────────────────────────
@@ -185,20 +196,28 @@ function AcademySection({ base }: { base: LmsSettings }) {
   const [preview, setPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const logoUrl = s.form.logoUploadId === null ? null : preview ?? (s.form.logoUploadId === base.logoUploadId ? meta.data?.logoUrl ?? null : null);
+
+  const faviconUrl =
+    s.form.faviconUploadId === null
+      ? null
+      : preview ?? (s.form.faviconUploadId === base.faviconUploadId ? (meta.data?.faviconUrl ?? null) : null);
+
   useEffect(() => {
     if (!s.dirty) setPreview(null);
   }, [s.dirty]);
 
-  const upload = async (file: File) => {
+  const uploadFavicon = async (file: File) => {
     const problem = validateUpload(file);
     if (problem) return toast.error({ title: problem });
-    if (!file.type.startsWith("image/")) return toast.error({ title: "The logo must be an image (PNG, JPG, SVG or WebP)." });
+    if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
+      return toast.error({ title: "Upload a PNG, WebP, or JPG favicon image." });
+    }
     setUploading(true);
     try {
       const media = await api().media.upload({ purpose: "BRANDING", file });
       setPreview(media.url);
-      s.set({ logoUploadId: media.id });
+      s.set({ faviconUploadId: media.id });
+      toast.success({ title: "Favicon uploaded. Click Save to apply across the site." });
     } catch (e) {
       toast.error({ title: errorMessage(e) });
     } finally {
@@ -207,45 +226,45 @@ function AcademySection({ base }: { base: LmsSettings }) {
   };
 
   return (
-    <SettingsSection id="academy" title="Academy" description="The name and look learners see across the site, in emails and on certificates." s={s}>
+    <SettingsSection id="academy" title="Academy & Branding" description="The academy name, tagline, and browser favicon." s={s}>
       <Field label="Academy name" htmlFor="set-name" error={err(s.errors, "academyName")}>
         <Input id="set-name" value={s.form.academyName} onChange={(e) => s.set({ academyName: e.target.value })} maxLength={80} aria-invalid={inv(s.errors, "academyName")} data-testid="settings-academy-name" />
       </Field>
       <Field label="Tagline" htmlFor="set-tagline" optional error={err(s.errors, "tagline")} hint="One line under the name on the home page.">
         <Input id="set-tagline" value={s.form.tagline} onChange={(e) => s.set({ tagline: e.target.value })} maxLength={160} aria-invalid={inv(s.errors, "tagline")} data-testid="settings-tagline" />
       </Field>
-      <div className="space-y-1.5">
-        <p className="text-sm font-medium">Logo</p>
-        <div className="flex items-center gap-4">
-          <div className="flex size-16 items-center justify-center overflow-hidden rounded-md border border-border bg-card">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {logoUrl ? <img src={logoUrl} alt="Academy logo" className="max-h-full max-w-full object-contain" /> : <ImageUp className="size-5 text-subtle-foreground" aria-hidden />}
+
+      <div className="space-y-2 rounded-lg border border-border bg-background p-4">
+        <p className="text-sm font-semibold text-foreground">Favicon Management</p>
+        <p className="text-xs text-muted-foreground">Used for the browser tab icon, bookmarks, Apple Touch Icon, and PWA manifest. Recommended: square PNG or WebP.</p>
+        <div className="mt-3 flex flex-wrap items-center gap-4">
+          <div className="flex size-14 items-center justify-center overflow-hidden rounded-md border border-border bg-card p-2">
+            <LogoMark srcOverride={faviconUrl} className="size-9" />
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" size="sm" loading={uploading} onClick={() => fileRef.current?.click()} data-testid="settings-logo-upload">
-              {s.form.logoUploadId ? "Replace" : "Upload logo"}
+            <Button type="button" variant="outline" size="sm" loading={uploading} onClick={() => fileRef.current?.click()} data-testid="settings-favicon-upload">
+              {s.form.faviconUploadId ? "Replace favicon" : "Upload favicon"}
             </Button>
-            {s.form.logoUploadId ? (
-              <Button type="button" variant="ghost" size="sm" onClick={() => (setPreview(null), s.set({ logoUploadId: null }))}>
-                Remove
+            {s.form.faviconUploadId ? (
+              <Button type="button" variant="ghost" size="sm" onClick={() => (setPreview(null), s.set({ faviconUploadId: null }))} data-testid="settings-favicon-reset">
+                Restore default favicon
               </Button>
             ) : null}
           </div>
           <input
             ref={fileRef}
             type="file"
-            accept="image/png,image/jpeg,image/svg+xml,image/webp"
+            accept="image/png,image/jpeg,image/webp"
             className="sr-only"
             tabIndex={-1}
-            aria-label="Logo file"
+            aria-label="Favicon file"
             onChange={(e) => {
               const f = e.target.files?.[0];
               e.target.value = "";
-              if (f) void upload(f);
+              if (f) void uploadFavicon(f);
             }}
           />
         </div>
-        <p className="text-xs text-subtle-foreground">A square image works best. Without one, the generated mark is used.</p>
       </div>
       <div className="flex items-start justify-between gap-6">
         <div>
@@ -355,8 +374,8 @@ function TaxSection({ base }: { base: LmsSettings }) {
           ]}
         />
       </div>
-      <div>
-        <table className="w-full text-left text-[14px]" data-testid="settings-tax-rules">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[440px] text-left text-[14px]" data-testid="settings-tax-rules">
           <caption className="sr-only">Tax rules</caption>
           <thead>
             <tr className="border-b border-border text-[12.5px] text-muted-foreground">

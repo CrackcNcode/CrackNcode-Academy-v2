@@ -5,7 +5,9 @@ import { z } from "zod";
 import { aiAvailable, config, pushEnabled, razorpayEnabled, stripeEnabled } from "../core/config";
 import { parse } from "../core/validate";
 import { db } from "../db/kysely";
-import { loadMedia, urlOf } from "../presenters/media.presenter";
+import { loadMedia } from "../presenters/media.presenter";
+import { storage } from "../integrations/storage";
+import { mediaRepo } from "../repositories/media.repository";
 import { atKey, decodeTime, encodeTime, olderThan, pageBy } from "../repositories/keyset";
 import { academyName, getSettings } from "../services/settings.service";
 
@@ -13,9 +15,11 @@ export async function meta(_req: Request, res: Response) {
   const settings = await getSettings();
   const ai = aiAvailable();
   const [logo, plan] = await Promise.all([
-    loadMedia([settings.logoUploadId]),
+    loadMedia([settings.faviconUploadId]),
     db.selectFrom("plans").select("id").where("status", "=", "ACTIVE").executeTakeFirst(),
   ]);
+  const hasFavicon = !!(settings.faviconUploadId && logo.has(settings.faviconUploadId));
+  const faviconUrl = hasFavicon ? `/api/meta/favicon?v=${encodeURIComponent(settings.faviconUploadId!)}` : null;
   const currencies = [settings.currencies.default, ...settings.currencies.enabled.filter((c) => c !== settings.currencies.default)];
   const routing: Record<string, "STRIPE" | "RAZORPAY"> = {};
   for (const c of currencies) {
@@ -26,7 +30,7 @@ export async function meta(_req: Request, res: Response) {
   const body: AcademyMeta = {
     academyName: await academyName(),
     tagline: settings.tagline,
-    logoUrl: urlOf(logo, settings.logoUploadId),
+    faviconUrl,
     registration: settings.registration,
     currencies,
     defaultCurrency: settings.currencies.default,
@@ -47,7 +51,31 @@ export async function meta(_req: Request, res: Response) {
     },
   };
   res.setHeader("Cache-Control", "public, max-age=30");
+  res.setHeader("Cache-Control", "no-store");
   res.json(body);
+}
+
+export async function favicon(req: Request, res: Response) {
+  const settings = await getSettings();
+  const id = settings.faviconUploadId;
+  if (!id) {
+    res.redirect(302, "/brand/crackncode-symbol.png");
+    return;
+  }
+  const row = await mediaRepo.findById(id);
+  if (!row || (row.status !== "READY" && row.status !== "COMPLETE")) {
+    res.redirect(302, "/brand/crackncode-symbol.png");
+    return;
+  }
+  const buf = await storage().get(row.storage_key);
+  res.setHeader("Content-Type", row.mime_type || "image/png");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  if (req.query.v === id) {
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+  } else {
+    res.setHeader("Cache-Control", "no-store");
+  }
+  res.send(buf);
 }
 
 const sitemapQuery = z.object({ type: z.enum(["courses", "bundles", "instructors"]), cursor: z.string().max(200).optional() }).strict();

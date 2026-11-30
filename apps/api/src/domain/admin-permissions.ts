@@ -20,7 +20,7 @@ const AREAS: Record<Exclude<UserRole, "LEARNER">, readonly AdminArea[]> = {
   ADMIN: [
     "overview", "courses", "learners", "grading", "orders", "plans", "coupons",
     "certificates", "moderation", "staff", "employees", "departments", "tasks",
-    "settings", "audit",
+    "recruitment", "tuition", "settings", "audit",
   ],
   SUPPORT: ["overview", "courses", "learners", "grading", "orders", "certificates", "moderation", "tasks"],
   FINANCE: ["overview", "orders", "plans", "coupons", "tasks"],
@@ -44,6 +44,8 @@ export const AREA_PERMISSION_KEYS: Record<AdminArea, readonly string[]> = {
   employees: ["employees.view", "employees.create", "employees.edit", "employees.manage"],
   departments: ["departments.view", "departments.create", "departments.edit", "departments.manage"],
   tasks: ["tasks.view", "tasks.create", "tasks.edit", "tasks.assign", "tasks.manage"],
+  recruitment: ["recruitment.view", "recruitment.review", "recruitment.approve", "recruitment.settings"],
+  tuition: ["tuition.view", "tuition.manage", "tuition.verify"],
   videoSecurity: ["video.security.manage"],
   settings: ["settings.view", "settings.configure", "settings.manage"],
   audit: ["audit.view", "audit.export"],
@@ -73,7 +75,7 @@ export function hasPermission(subject: PermissionSubject, permissionKey: string)
   if (usesDynamicRbac(subject, keys)) return !!keys && keys.has(permissionKey);
   // Fallback for plain Actor objects in unit tests or seed users without user_roles rows.
   if (subject.role === "ADMIN") {
-    return !["roles.delete", "permissions.edit", "permissions.manage", "video.security.manage"].includes(permissionKey);
+    return !["roles.delete", "permissions.edit", "permissions.manage", "video.security.manage", "users.impersonate"].includes(permissionKey);
   }
   if (subject.role === "INSTRUCTOR") {
     return ["overview.view", "courses.view", "courses.create", "courses.edit", "grading.view", "grading.approve", "grading.reject", "video.view", "video.upload", "video.edit"].includes(permissionKey);
