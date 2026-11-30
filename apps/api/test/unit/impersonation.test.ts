@@ -104,12 +104,12 @@ describe("impersonation service & middleware", () => {
     mockSessions.clear();
     mockAuditEntries.length = 0;
 
-    mockUsers.set("sa1", { id: "sa1", username: "super1", display_name: "Super One", email: "sa1@test.dev", role: "SUPER_ADMIN", status: "ACTIVE", token_version: 1 });
-    mockUsers.set("sa2", { id: "sa2", username: "super2", display_name: "Super Two", email: "sa2@test.dev", role: "SUPER_ADMIN", status: "ACTIVE", token_version: 1 });
-    mockUsers.set("adm1", { id: "adm1", username: "admin1", display_name: "Normal Admin", email: "adm1@test.dev", role: "ADMIN", status: "ACTIVE", token_version: 1 });
-    mockUsers.set("stu1", { id: "stu1", username: "student1", display_name: "Student One", email: "stu1@test.dev", role: "LEARNER", status: "ACTIVE", token_version: 1 });
-    mockUsers.set("susp1", { id: "susp1", username: "susp1", display_name: "Suspended", email: "susp1@test.dev", role: "LEARNER", status: "SUSPENDED", suspended_until: null, token_version: 1 });
-    mockUsers.set("ban1", { id: "ban1", username: "ban1", display_name: "Banned", email: "ban1@test.dev", role: "LEARNER", status: "BANNED", token_version: 1 });
+    mockUsers.set("sa1", { id: "sa1", username: "super1", display_name: "Super One", email: "sa1@example.com", role: "SUPER_ADMIN", status: "ACTIVE", token_version: 1 });
+    mockUsers.set("sa2", { id: "sa2", username: "super2", display_name: "Super Two", email: "sa2@example.com", role: "SUPER_ADMIN", status: "ACTIVE", token_version: 1 });
+    mockUsers.set("adm1", { id: "adm1", username: "admin1", display_name: "Normal Admin", email: "adm1@example.com", role: "ADMIN", status: "ACTIVE", token_version: 1 });
+    mockUsers.set("stu1", { id: "stu1", username: "student1", display_name: "Student One", email: "stu1@example.com", role: "LEARNER", status: "ACTIVE", token_version: 1 });
+    mockUsers.set("susp1", { id: "susp1", username: "susp1", display_name: "Suspended", email: "susp1@example.com", role: "LEARNER", status: "SUSPENDED", suspended_until: null, token_version: 1 });
+    mockUsers.set("ban1", { id: "ban1", username: "ban1", display_name: "Banned", email: "ban1@example.com", role: "LEARNER", status: "BANNED", token_version: 1 });
   });
 
   it("enforces role restrictions and target protections", async () => {

@@ -75,16 +75,16 @@ describe("short-lived playback token and watermark security", () => {
   });
 
   it("generates masked email and deterministic student watermark codes server-side", () => {
-    expect(maskEmail("arman@crackncode.com")).toBe("ar***@crackncode.com");
-    expect(maskEmail("a@x.com")).toBe("a***@x.com");
+    expect(maskEmail("arman@example.com")).toBe("ar***@example.com");
+    expect(maskEmail("a@example.com")).toBe("a***@example.com");
     expect(studentWatermarkCode("01USER123")).toMatch(/^CNC-[0-9A-F]{8}$/);
 
     const policy = buildWatermarkPolicy(
       { enabled: true, logoUploadId: null, logoUrl: null, opacity: 0.4, intervalSeconds: 18, size: "MD", showLogo: true, showStudentId: true, showMaskedEmail: true, showTimestamp: true },
-      { userId: "01USER123", email: "student@crackncode.com" },
+      { userId: "01USER123", email: "student@example.com" },
     );
     expect(policy.enabled).toBe(true);
-    expect(policy.maskedEmail).toBe("st***@crackncode.com");
+    expect(policy.maskedEmail).toBe("st***@example.com");
     expect(policy.studentIdLabel).toBe(studentWatermarkCode("01USER123"));
     expect(policy.intervalSeconds).toBe(18);
   });

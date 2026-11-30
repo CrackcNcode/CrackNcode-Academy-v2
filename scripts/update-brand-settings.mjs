@@ -8,11 +8,11 @@ const val = row.rows[0].value;
 
 val.academyName = "CrackNCode Academy";
 val.tagline = "Learn Skills. Build Your Future.";
-val.supportEmail = "support@crackncode.com";
+val.supportEmail = "support@crackncode.example";
 val.seller = {
   legalName: "CrackNCode Academy Ltd",
   address: "Dhaka, Bangladesh",
-  email: "billing@crackncode.com",
+  email: "billing@crackncode.example",
   taxId: "BD-BIN-987654321"
 };
 val.currencies = {

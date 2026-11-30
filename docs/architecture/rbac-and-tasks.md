@@ -21,7 +21,7 @@ This document describes the database changes, permission model, authorization en
 ### Initial Seeds & Backfill
 - **Departments:** `dept_executive`, `dept_engineering`, `dept_academics`, `dept_finance`, `dept_support`, `dept_operations`.
 - **Roles:** `role_super_admin`, `role_admin`, `role_operations_manager`, `role_finance_manager`, `role_course_manager`, `role_instructor`, `role_customer_support`, `role_employee`.
-- **Bootstrap:** Promotes `admin@crackncode.com` (if present as `ADMIN`) to `SUPER_ADMIN`, backfills `user_roles` for non-learner accounts, and creates initial `employees` records for `SUPER_ADMIN`, `ADMIN`, `FINANCE`, and `SUPPORT`.
+- **Bootstrap:** Promotes `admin@crackncode.example` (if present as `ADMIN`) to `SUPER_ADMIN`, backfills `user_roles` for non-learner accounts, and creates initial `employees` records for `SUPER_ADMIN`, `ADMIN`, `FINANCE`, and `SUPPORT`.
 
 ## 2. Authorization & Security Model
 

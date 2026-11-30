@@ -37,7 +37,7 @@ export function Footer() {
       links: [
         { href: "/verify", label: pick(locale, "সার্টিফিকেট যাচাই", "Verify a Certificate") },
         { href: "/admin", label: pick(locale, "অ্যাডমিন ও ইনস্ট্রাক্টর", "Instructor & Admin Portal") },
-        { href: "mailto:support@crackncode.com", label: "support@crackncode.com" },
+        { href: "mailto:support@crackncode.example", label: "support@crackncode.example" },
       ],
     },
   ];

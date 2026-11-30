@@ -634,7 +634,7 @@ function ApplicationFormInner() {
                     <Input id="app-fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder={pick(locale, "আপনার পূর্ণ নাম লিখুন", "Enter your full name")} />
                   </Field>
                   <Field label={pick(locale, "ইমেইল ঠিকানা *", "Email Address *")} htmlFor="app-email" error={fieldErrors.email}>
-                    <Input id="app-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="example@email.com" />
+                    <Input id="app-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
                   </Field>
                   <Field label={pick(locale, "ফোন নম্বর *", "Phone Number *")} htmlFor="app-phone" error={fieldErrors.phone}>
                     <Input id="app-phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+8801XXXXXXXXX" />

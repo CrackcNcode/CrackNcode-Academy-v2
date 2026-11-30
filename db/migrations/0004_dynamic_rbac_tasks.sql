@@ -329,7 +329,7 @@ ON CONFLICT DO NOTHING;
 -- Promote the local bootstrap admin account to SUPER_ADMIN if present.
 UPDATE users
 SET role = 'SUPER_ADMIN', updated_at = now()
-WHERE email = 'admin@crackncode.com' AND role = 'ADMIN';
+WHERE email = 'admin@crackncode.example' AND role = 'ADMIN';
 
 -- Backfill user_roles for all existing non-learner accounts.
 INSERT INTO user_roles (user_id, role_id)
