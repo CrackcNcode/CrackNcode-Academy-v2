@@ -172,8 +172,28 @@ export interface ChecklistFacts {
 export const MIN_DESCRIPTION = 30;
 
 /** What blocks publishing; empty means the course may go live. */
-export function publishChecklist(_f: ChecklistFacts): ChecklistEntry[] {
-  return [];
+export function publishChecklist(f: ChecklistFacts): ChecklistEntry[] {
+  const out: ChecklistEntry[] = [];
+  if (f.itemCount === 0) out.push({ code: "NO_ITEMS", message: "Add at least one curriculum item." });
+  if (!f.hasCover) out.push({ code: "NO_COVER", message: "Upload a course cover image." });
+  if (f.description.trim().length < MIN_DESCRIPTION) {
+    out.push({ code: "NO_DESCRIPTION", message: `Write a description of at least ${MIN_DESCRIPTION} characters.` });
+  }
+  if (f.accessMode === "PAID" && f.sellablePrices === 0) {
+    out.push({ code: "NO_PRICE", message: "Set at least one active course price." });
+  }
+  for (const v of f.videos) {
+    if (!v.hasRef || v.status !== "READY") {
+      out.push({ code: "VIDEO_NOT_READY", message: `Video "${v.title}" is not ready.`, itemId: v.itemId });
+    }
+  }
+  for (const q of f.quizzes) {
+    const empty = q.selection === "FIXED" ? q.questions === 0 : q.drawable === 0;
+    if (empty) {
+      out.push({ code: "EMPTY_QUIZ", message: `Quiz "${q.title}" has no questions.`, itemId: q.itemId });
+    }
+  }
+  return out;
 }
 
 // ─── Rubrics ────────────────────────────────────────────────────────────────

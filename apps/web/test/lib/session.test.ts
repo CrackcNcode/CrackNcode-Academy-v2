@@ -26,7 +26,7 @@ describe("in-memory session", () => {
     expect(session.getSnapshot()).toMatchObject({ status: "signed-in", user: { id: "me" } });
     expect(session.getExpiresAt()).toBe(70_000);
     session.clear();
-    expect(session.getSnapshot()).toEqual({ status: "signed-out", user: null });
+    expect(session.getSnapshot()).toEqual({ status: "signed-out", user: null, impersonation: null });
     expect(session.getToken()).toBeNull();
   });
   it("ready() holds callers until the boot refresh settles, signed in or out", async () => {

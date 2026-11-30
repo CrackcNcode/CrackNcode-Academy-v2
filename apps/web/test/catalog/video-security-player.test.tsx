@@ -9,6 +9,11 @@ describe("Branded CrackNCode VideoPlayer & Dynamic Watermark", () => {
   });
 
   it("renders CrackNCode branding, prev/next nav, progress, dynamic watermark, and never exposes raw video URLs", () => {
+    HTMLMediaElement.prototype.load = vi.fn();
+    Object.defineProperty(HTMLMediaElement.prototype, "textTracks", {
+      configurable: true,
+      get: () => ({ addEventListener: vi.fn(), removeEventListener: vi.fn(), length: 0 }),
+    });
     const onPrev = vi.fn();
     const onNext = vi.fn();
     const source: Playback = {
